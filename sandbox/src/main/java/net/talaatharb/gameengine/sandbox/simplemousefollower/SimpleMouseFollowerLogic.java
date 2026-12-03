@@ -67,6 +67,7 @@ public class SimpleMouseFollowerLogic extends GameLogic {
 
 	@Override
 	public void render(final Renderer renderer) {
+		renderer.text("MOVE THE MOUSE", 8, 8, 0x91a9bf);
 		for (int i : zIndex) {
 			final int[] location = locations.get(i);
 			renderer.sprite(sprites.get(i), location[0], location[1]);

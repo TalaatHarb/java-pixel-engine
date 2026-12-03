@@ -23,6 +23,7 @@ public class Main {
 		games.put("blocks", new FallingBlocks());
 		games.put("pinball", new Pinball());
 		games.put("platformer", new Platformer());
+		games.put("targets", new TargetPractice());
 
 		if ((args == null) || args.length == 0) {
 			log.info("Opening Default game: " + defaultGame);

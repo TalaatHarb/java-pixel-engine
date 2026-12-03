@@ -3,10 +3,12 @@ package net.talaatharb.gameengine.sandbox;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
+import java.util.Random;
 
 import net.talaatharb.gameengine.graphics.Renderer;
 import net.talaatharb.gameengine.input.Input;
 import net.talaatharb.gameengine.input.Keyboard;
+import net.talaatharb.gameengine.input.Mouse;
 
 class SampleTests {
 	private static final long STEP = 1_000_000_000L / 60;
@@ -20,7 +22,18 @@ class SampleTests {
 
 	private static class TestInput extends Input {
 		TestInput(Keys keys) { keyboard = keys; }
-		@Override public void release() { keyboard.release(); }
+		TestInput(Keys keys, Mouse mouse) { keyboard = keys; this.mouse = mouse; }
+		@Override public void release() { keyboard.release(); if (mouse != null) mouse.release(); }
+	}
+
+	private static class TestMouse extends Mouse {
+		TestMouse() { super(2); }
+		void click(int button, int x, int y) {
+			pressButton(button, x * scale, y * scale);
+			releaseButton(button, x * scale, y * scale);
+		}
+		void move(int x, int y) { setPosition(x * scale, y * scale); }
+		@Override public void release() { clearButtons(); clearPresses(); }
 	}
 
 	private static class TestRenderer extends Renderer {
@@ -38,7 +51,7 @@ class SampleTests {
 			input = new TestInput(keys);
 			reset();
 		}};
-		TestRenderer renderer = new TestRenderer(200, 304);
+		TestRenderer renderer = new TestRenderer(260, 304);
 		keys.tap(Keyboard.VK_SPACE);
 		game.update(STEP);
 		game.render(renderer);
@@ -57,6 +70,40 @@ class SampleTests {
 		game.update(STEP);
 		game.render(renderer);
 		assertEquals(0x747c8a, renderer.pixel(18, 10));
+	}
+
+	@Test
+	void blocksPreviewCentersEveryPieceInItsBox() {
+		final int boxX = 172, boxY = 24, boxW = 76, boxH = 44, background = 0x1f2737;
+		for (int kind = 0; kind < 7; kind++) {
+			final int fixedKind = kind;
+			Keys keys = new Keys();
+			Random fixed = new Random() {
+				@Override public int nextInt(int bound) { return fixedKind; }
+			};
+			FallingBlocks game = new FallingBlocks(fixed) {{
+				input = new TestInput(keys);
+				reset();
+			}};
+			TestRenderer renderer = new TestRenderer(260, 304);
+			game.render(renderer);
+			int minX = Integer.MAX_VALUE, maxX = -1, minY = Integer.MAX_VALUE, maxY = -1, lit = 0;
+			for (int y = boxY; y < boxY + boxH; y++) {
+				for (int x = boxX; x < boxX + boxW; x++) {
+					if (renderer.pixel(x, y) == background) continue;
+					lit++;
+					minX = Math.min(minX, x);
+					maxX = Math.max(maxX, x);
+					minY = Math.min(minY, y);
+					maxY = Math.max(maxY, y);
+				}
+			}
+			assertEquals(4 * 10 * 10, lit, "kind " + kind);
+			int left = minX - boxX, right = boxX + boxW - 1 - maxX;
+			int top = minY - boxY, bottom = boxY + boxH - 1 - maxY;
+			assertTrue(Math.abs(left - right) <= 1, "horizontal centering for kind " + kind);
+			assertTrue(Math.abs(top - bottom) <= 1, "vertical centering for kind " + kind);
+		}
 	}
 
 	@Test
@@ -98,5 +145,45 @@ class SampleTests {
 		game.update(STEP);
 		game.render(renderer);
 		assertEquals(0xf3b65b, renderer.pixel(20, 200));
+	}
+
+	@Test
+	void targetPracticeScoresClickPositionAndRestartsAfterTimeout() {
+		Keys keys = new Keys();
+		TestMouse mouse = new TestMouse();
+		Random fixed = new Random() {
+			@Override public int nextInt(int bound) { return 0; }
+		};
+		TargetPractice game = new TargetPractice(fixed) {{
+			input = new TestInput(keys, mouse);
+			reset();
+		}};
+		TestRenderer renderer = new TestRenderer(320, 200);
+		game.render(renderer);
+		assertEquals(0xf6e9bd, renderer.pixel(45, 8)); // top row of score 0
+		mouse.click(Mouse.RIGHT, 15, 60);
+		game.update(STEP);
+		game.render(renderer);
+		assertEquals(0xf6e9bd, renderer.pixel(45, 8));
+		mouse.click(Mouse.LEFT, 15, 60);
+		mouse.move(300, 190);
+		game.update(STEP);
+		game.render(renderer);
+		assertEquals(0x182439, renderer.pixel(45, 8)); // top row of score 1
+		game.update(30_000_000_000L);
+		game.render(renderer);
+		assertTrue(hasColor(renderer, 0, 70, 320, 86, 0xf6e9bd)); // "TIME UP!"
+		keys.tap(Keyboard.VK_R);
+		game.update(STEP);
+		game.render(renderer);
+		assertEquals(0xf6e9bd, renderer.pixel(45, 8));
+		assertFalse(hasColor(renderer, 0, 70, 320, 86, 0xf6e9bd));
+	}
+
+	private static boolean hasColor(TestRenderer renderer, int x0, int y0, int x1, int y1, int color) {
+		for (int y = y0; y < y1; y++)
+			for (int x = x0; x < x1; x++)
+				if (renderer.pixel(x, y) == color) return true;
+		return false;
 	}
 }

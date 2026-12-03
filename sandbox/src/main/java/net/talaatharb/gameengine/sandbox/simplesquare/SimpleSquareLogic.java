@@ -30,6 +30,7 @@ public class SimpleSquareLogic extends GameLogic {
 
 	@Override
 	public void render(Renderer renderer) {
+		renderer.text("ARROWS MOVE  ESC QUIT", 8, 8, 0x91a9bf);
 		renderer.fillRec(x, y, SQUARE_SIDE, SQUARE_SIDE, SQUARE_COLOR);
 	}
 

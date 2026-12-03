@@ -85,7 +85,7 @@ public class Pinball extends SwingGame {
 		if (incoming < 0) {
 			vx -= 2 * incoming * nx;
 			vy -= 2 * incoming * ny;
-			score++;
+			score += 10;
 		}
 	}
 
@@ -99,7 +99,14 @@ public class Pinball extends SwingGame {
 		renderer.fillRec(30, 260, 55, 8, left ? 0x73ecaa : 0x596a79);
 		renderer.fillRec(115, 260, 55, 8, right ? 0x73ecaa : 0x596a79);
 		if (!gameOver) renderer.fillCircle((int) x, (int) y, RADIUS, 0xf6e9bd);
-		for (int i = 0; i < balls; i++) renderer.fillCircle(15 + i * 12, 16, 3, 0xf6e9bd);
-		for (int i = 0; i < Math.min(score, 20); i++) renderer.fillRec(70 + i * 6, 12, 4, 6, 0xf3d54e);
+		renderer.text("SCORE " + score, 10, 10, 0xf3d54e);
+		String ballsText = "BALLS " + balls;
+		renderer.text(ballsText, width - 10 - Renderer.textWidth(ballsText), 10, 0xf6e9bd);
+		renderer.textCentered("LEFT/RIGHT: FLIPPERS", width / 2, height - 14, 0x91a9bf, 1);
+		if (gameOver) {
+			renderer.fillRec(20, 180, width - 40, 50, 0x000000);
+			renderer.textCentered("GAME OVER", width / 2, 188, 0xe94c4c, 2);
+			renderer.textCentered("PRESS R TO RESTART", width / 2, 212, 0xf6e9bd, 1);
+		}
 	}
 }

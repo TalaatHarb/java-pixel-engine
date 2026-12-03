@@ -4,11 +4,14 @@ import java.awt.Component;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.awt.event.MouseMotionListener;
+import java.awt.event.FocusEvent;
+import java.awt.event.FocusListener;
 
 public class AWTMouse extends Mouse
 		implements
 			MouseListener,
-			MouseMotionListener {
+			MouseMotionListener,
+			FocusListener {
 
 	private Component parentComponent;
 
@@ -17,6 +20,7 @@ public class AWTMouse extends Mouse
 		this.parentComponent = parentComponent;
 		this.parentComponent.addMouseListener(this);
 		this.parentComponent.addMouseMotionListener(this);
+		this.parentComponent.addFocusListener(this);
 	}
 
 	@Override
@@ -26,38 +30,49 @@ public class AWTMouse extends Mouse
 
 	@Override
 	public void mouseDragged(MouseEvent e) {
-		// Unused
+		setPosition(e.getX(), e.getY());
 	}
 
 	@Override
 	public void mouseEntered(MouseEvent e) {
-		// Unused
+		setPosition(e.getX(), e.getY());
 	}
 
 	@Override
 	public void mouseExited(MouseEvent e) {
-		// Unused
+		setPosition(e.getX(), e.getY());
 	}
 
 	@Override
 	public void mouseMoved(MouseEvent e) {
-		x = e.getX();
-		y = e.getY();
+		setPosition(e.getX(), e.getY());
 	}
 
 	@Override
 	public void mousePressed(MouseEvent e) {
-		button = e.getButton();
+		pressButton(e.getButton(), e.getX(), e.getY());
 	}
 
 	@Override
 	public void mouseReleased(MouseEvent e) {
-		button = -1;
+		releaseButton(e.getButton(), e.getX(), e.getY());
 	}
 
 	@Override
 	public void release() {
 		parentComponent.removeMouseListener(this);
 		parentComponent.removeMouseMotionListener(this);
+		parentComponent.removeFocusListener(this);
+		clearButtons();
+		clearPresses();
+	}
+
+	@Override
+	public void focusLost(FocusEvent e) {
+		clearButtons();
+	}
+
+	@Override
+	public void focusGained(FocusEvent e) {
 	}
 }
