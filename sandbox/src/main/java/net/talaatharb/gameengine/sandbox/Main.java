@@ -28,6 +28,7 @@ public class Main {
 				240, 188, 3, "Snake (Groovy)"));
 		games.put("hybrid", HybridDemo::new);
 		games.put("sprites", SpriteDemo::new);
+		games.put("shooter", SpaceShooter::new);
 
 		Game game = null;
 		if (args != null && args.length >= 2 && "script".equals(args[0])) {

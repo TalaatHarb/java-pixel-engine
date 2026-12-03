@@ -292,16 +292,18 @@ public class EditorFrame extends JFrame implements EditorContext.Listener {
 	}
 
 	private boolean saveSceneAs() {
-		JFileChooser chooser = new JFileChooser(context.getProject().getScenesDir().toFile());
+		boolean prefab = context.isEditingPrefab();
+		Path dir = prefab ? context.getProject().getPrefabsDir() : context.getProject().getScenesDir();
+		String suffix = prefab ? Project.PREFAB_SUFFIX : Project.SCENE_SUFFIX;
+		JFileChooser chooser = new JFileChooser(dir.toFile());
 		Scene scene = context.getScene();
-		chooser.setSelectedFile(context.getProject().getScenesDir()
-				.resolve(scene.getName().replaceAll("[^A-Za-z0-9_]", "_") + Project.SCENE_SUFFIX).toFile());
+		chooser.setSelectedFile(dir.resolve(scene.getName().replaceAll("[^A-Za-z0-9_]", "_") + suffix).toFile());
 		if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
 			return false;
 		}
 		Path file = chooser.getSelectedFile().toPath();
-		if (!file.getFileName().toString().endsWith(Project.SCENE_SUFFIX)) {
-			file = file.resolveSibling(file.getFileName() + Project.SCENE_SUFFIX);
+		if (!file.getFileName().toString().endsWith(suffix)) {
+			file = file.resolveSibling(file.getFileName() + suffix);
 		}
 		try {
 			context.saveSceneAs(file);

@@ -2,9 +2,14 @@ package net.talaatharb.gameengine.scene;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
 import org.junit.jupiter.api.Test;
 
 import net.talaatharb.gameengine.graphics.Renderer;
+import net.talaatharb.gameengine.scene.components.BoxCollider;
 
 class SceneTests {
 
@@ -79,5 +84,69 @@ class SceneTests {
 		assertNotNull(scene.find("child"));
 		assertTrue(copied.getBehaviours().isEmpty());
 		assertSame(copied, copy.find("renamed").getParent());
+	}
+
+	@Test
+	void prefabInstancesSpawnStartAndAreDestroyedAtEndOfFrame() {
+		Entity bullet = entity("Bullet", 0, 0, 2);
+		bullet.setTag("bullet");
+		BoxCollider trigger = bullet.addComponent(new BoxCollider());
+		trigger.setTrigger(true);
+		Entity enemy = entity("Enemy", 50, 0, 10);
+		enemy.setTag("enemy");
+		enemy.addComponent(new BoxCollider());
+
+		Scene scene = new Scene();
+		scene.setPrefabs(Map.of("bullet", bullet, "enemy", enemy)::get);
+		List<String> events = new ArrayList<>();
+		scene.addSpawnListener(spawned -> spawned.addBehaviour(new Behaviour() {
+			@Override
+			public void start() {
+				events.add("start " + spawned.getName());
+			}
+
+			@Override
+			public void update(long delta) {
+				if (spawned.hasTag("bullet")) {
+					spawned.setX(spawned.getX() + 10);
+				}
+			}
+
+			@Override
+			public void onTriggerEnter(Entity other) {
+				if (other.hasTag(spawned.getTag())) {
+					return;
+				}
+				events.add(spawned.getName() + " hit " + other.getName());
+				spawned.destroy();
+			}
+
+			@Override
+			public void onDestroy() {
+				events.add("destroy " + spawned.getName());
+			}
+		}));
+		scene.start();
+		Entity target = scene.instantiate("enemy");
+		Entity first = scene.instantiate("bullet", 0, 4);
+		Entity second = scene.instantiate("bullet", 0, 4);
+		second.setName("Bullet 2");
+
+		assertNotSame(bullet, first);
+		assertEquals(4, first.getY());
+		assertEquals(List.of("start Enemy", "start Bullet", "start Bullet"), events);
+		assertEquals(List.of(first, second), scene.tagged("bullet"));
+		assertThrows(IllegalArgumentException.class, () -> scene.instantiate("missing"));
+
+		for (int i = 0; i < 5; i++) {
+			scene.update(1);
+		}
+		// Both bullets hit in the same frame; each reports the hit, destroys itself and leaves the scene.
+		assertEquals(List.of("start Enemy", "start Bullet", "start Bullet", "Enemy hit Bullet",
+				"destroy Enemy", "Bullet hit Enemy", "destroy Bullet"), events.subList(0, 7));
+		assertTrue(target.isDestroyed());
+		assertNull(target.getScene());
+		assertTrue(scene.tagged("enemy").isEmpty());
+		assertFalse(events.contains("Bullet 2 hit Enemy"), "destroyed entities stop colliding");
 	}
 }

@@ -21,6 +21,8 @@ import net.talaatharb.gameengine.physics.Motion.Rect;
 @Setter
 public class Entity {
 	private String name = "Entity";
+	/** Free-form label for finding groups of entities, e.g. "enemy"; see {@link Scene#tagged(String)}. */
+	private String tag = "";
 	private Shape shape = Shape.RECTANGLE;
 	private double x;
 	private double y;
@@ -62,12 +64,50 @@ public class Entity {
 	@Setter(AccessLevel.NONE)
 	Scene owner;
 
+	/** True once destroyed; the entity stops updating and leaves its scene at the end of the frame. */
+	@Setter(AccessLevel.NONE)
+	private boolean destroyed;
+
 	public Entity() {
 	}
 
 	public Entity(String name, Shape shape) {
 		this.name = name;
 		this.shape = shape;
+	}
+
+	public void setTag(String tag) {
+		this.tag = tag == null ? "" : tag;
+	}
+
+	public boolean hasTag(String value) {
+		return tag.equals(value);
+	}
+
+	/**
+	 * Destroys this entity: it leaves its scene at the end of the current frame
+	 * (immediately outside an update), after its behaviours and components get
+	 * {@code onDestroy()}.
+	 */
+	public void destroy() {
+		Scene scene = getScene();
+		if (scene != null) {
+			scene.destroy(this);
+		} else if (!destroyed) {
+			markDestroyed();
+			detach();
+		}
+	}
+
+	/** Flags this entity and its descendants and notifies their behaviours and components once. */
+	void markDestroyed() {
+		if (destroyed) {
+			return;
+		}
+		destroyed = true;
+		new ArrayList<>(behaviours).forEach(Behaviour::onDestroy);
+		new ArrayList<>(components).forEach(Behaviour::onDestroy);
+		new ArrayList<>(children).forEach(Entity::markDestroyed);
 	}
 
 	public List<Entity> getChildren() {
@@ -315,9 +355,13 @@ public class Entity {
 
 	/** Notifies behaviours and enabled components that a trigger overlap began. */
 	public void triggerEnter(Entity other) {
-		new ArrayList<>(behaviours).forEach(b -> b.onTriggerEnter(other));
+		for (Behaviour behaviour : new ArrayList<>(behaviours)) {
+			if (!destroyed) {
+				behaviour.onTriggerEnter(other);
+			}
+		}
 		for (Component component : new ArrayList<>(components)) {
-			if (component.isEnabled()) {
+			if (!destroyed && component.isEnabled()) {
 				component.onTriggerEnter(other);
 			}
 		}
@@ -340,12 +384,19 @@ public class Entity {
 	}
 
 	public void update(long delta) {
+		if (destroyed) {
+			return;
+		}
 		if (animator != null) {
 			animator.update(delta);
 		}
-		new ArrayList<>(behaviours).forEach(b -> b.update(delta));
+		new ArrayList<>(behaviours).forEach(b -> {
+			if (!destroyed) {
+				b.update(delta);
+			}
+		});
 		for (Component component : new ArrayList<>(components)) {
-			if (component.isEnabled() && component.getEntity() == this) {
+			if (!destroyed && component.isEnabled() && component.getEntity() == this) {
 				component.update(delta);
 			}
 		}
@@ -353,7 +404,7 @@ public class Entity {
 	}
 
 	public void render(Renderer renderer) {
-		if (!visible) {
+		if (!visible || destroyed) {
 			return;
 		}
 		int wx = (int) Math.floor(worldX());
@@ -390,6 +441,7 @@ public class Entity {
 	/** A deep copy of this entity, its components and children, without parent or behaviours. */
 	public Entity copy() {
 		Entity copy = new Entity(name, shape);
+		copy.tag = tag;
 		copy.x = x;
 		copy.y = y;
 		copy.width = width;

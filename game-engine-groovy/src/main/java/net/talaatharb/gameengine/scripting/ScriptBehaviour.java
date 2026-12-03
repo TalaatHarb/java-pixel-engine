@@ -10,8 +10,8 @@ import net.talaatharb.gameengine.scene.Scene;
 /**
  * Runs a script as an entity behaviour. The script can read {@code entity}
  * and {@code scene} and may define {@code start()}, {@code update(dt)},
- * {@code render(renderer)}, {@code onTriggerEnter(other)} and
- * {@code onTriggerExit(other)}.
+ * {@code render(renderer)}, {@code onTriggerEnter(other)},
+ * {@code onTriggerExit(other)} and {@code onDestroy()}.
  */
 public class ScriptBehaviour implements Behaviour {
 
@@ -50,5 +50,10 @@ public class ScriptBehaviour implements Behaviour {
 	@Override
 	public void onTriggerExit(Entity other) {
 		script.call("onTriggerExit", other);
+	}
+
+	@Override
+	public void onDestroy() {
+		script.call("onDestroy");
 	}
 }

@@ -1,0 +1,59 @@
+{
+    "name": "Title",
+    "width": 320,
+    "height": 180,
+    "background": "#0f1724",
+    "entities": [
+        {
+            "name": "Menu",
+            "shape": "NONE",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 0,
+            "height": 0,
+            "color": "#ffffff",
+            "visible": true,
+            "script": "scripts/quest_title.groovy",
+            "children": []
+        },
+        {
+            "name": "Name",
+            "shape": "TEXT",
+            "x": 100.0,
+            "y": 50.0,
+            "width": 16,
+            "height": 16,
+            "color": "#f2c14e",
+            "visible": true,
+            "text": "COIN QUEST",
+            "textScale": 3,
+            "children": []
+        },
+        {
+            "name": "Prompt",
+            "shape": "TEXT",
+            "x": 100.0,
+            "y": 110.0,
+            "width": 16,
+            "height": 16,
+            "color": "#f6e9bd",
+            "visible": true,
+            "text": "PRESS ENTER TO START",
+            "textScale": 1,
+            "children": []
+        },
+        {
+            "name": "Help",
+            "shape": "TEXT",
+            "x": 100.0,
+            "y": 150.0,
+            "width": 16,
+            "height": 16,
+            "color": "#5f7189",
+            "visible": true,
+            "text": "ARROWS MOVE  ESC QUITS",
+            "textScale": 1,
+            "children": []
+        }
+    ]
+}

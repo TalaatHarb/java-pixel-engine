@@ -27,7 +27,7 @@ import net.talaatharb.gameengine.scene.Entity;
 import net.talaatharb.gameengine.scene.components.ScriptComponent;
 import net.talaatharb.gameengine.scene.components.SpriteRenderer;
 
-/** Browses the project folder; scenes and scripts open on double-click. */
+/** Browses the project folder; scenes, prefabs and scripts open on double-click. */
 public class AssetsPanel extends DockPanel implements EditorContext.Listener {
 	private static final long serialVersionUID = 1L;
 
@@ -50,7 +50,7 @@ public class AssetsPanel extends DockPanel implements EditorContext.Listener {
 		newScript.addActionListener(e -> newScript());
 		JButton newScene = new JButton("New Scene\u2026");
 		newScene.addActionListener(e -> newScene());
-		assign.setToolTipText("Assign the selected script or image to the selected entity");
+		assign.setToolTipText("Assign the selected script or image to the selected entity, or add the selected prefab to the scene");
 		assign.addActionListener(e -> assignAsset());
 		toolbar.add(refresh);
 		toolbar.add(newScript);
@@ -118,7 +118,7 @@ public class AssetsPanel extends DockPanel implements EditorContext.Listener {
 		String name = file.getFileName().toString();
 		if (name.endsWith(Project.SCRIPT_SUFFIX)) {
 			context.openScript(context.getProject().relativize(file));
-		} else if (name.endsWith(Project.SCENE_SUFFIX)) {
+		} else if (name.endsWith(Project.SCENE_SUFFIX) || Project.isPrefab(file)) {
 			sceneOpener.accept(file);
 		}
 	}
@@ -126,17 +126,26 @@ public class AssetsPanel extends DockPanel implements EditorContext.Listener {
 	private Path selectedAsset() {
 		TreePath path = tree.getSelectionPath();
 		Path file = path == null ? null : fileOf(path.getLastPathComponent());
-		return file != null && (file.toString().endsWith(Project.SCRIPT_SUFFIX) || Project.isImage(file)) ? file
-				: null;
+		return file != null && (file.toString().endsWith(Project.SCRIPT_SUFFIX) || Project.isImage(file)
+				|| Project.isPrefab(file)) ? file : null;
 	}
 
 	/**
 	 * Scripts become the entity's script, or an extra {@link ScriptComponent}
-	 * when it already has one; images set (or add) its {@link SpriteRenderer}.
+	 * when it already has one; images set (or add) its {@link SpriteRenderer};
+	 * prefabs are added to the scene.
 	 */
 	private void assignAsset() {
 		Path file = selectedAsset();
 		Entity entity = context.getSelection();
+		if (file != null && Project.isPrefab(file) && !context.isPlaying()) {
+			try {
+				context.addPrefab(context.getProject().relativize(file));
+			} catch (IOException | RuntimeException e) {
+				JOptionPane.showMessageDialog(this, e.getMessage(), "Add prefab", JOptionPane.ERROR_MESSAGE);
+			}
+			return;
+		}
 		if (file == null || entity == null || context.isPlaying()) {
 			return;
 		}
@@ -158,8 +167,10 @@ public class AssetsPanel extends DockPanel implements EditorContext.Listener {
 	}
 
 	private void updateAssign() {
-		assign.setEnabled(selectedAsset() != null && context.getSelection() != null
-				&& !context.isPlaying());
+		Path file = selectedAsset();
+		boolean prefab = file != null && Project.isPrefab(file);
+		assign.setText(prefab ? "Add to Scene" : "Assign to Selection");
+		assign.setEnabled(file != null && (prefab || context.getSelection() != null) && !context.isPlaying());
 	}
 
 	private void newScript() {

@@ -23,4 +23,8 @@ public interface Behaviour {
 	/** A trigger overlap reported by {@link #onTriggerEnter} ended. */
 	default void onTriggerExit(Entity other) {
 	}
+
+	/** The entity was destroyed with {@link Scene#destroy(Entity)}; it leaves the scene at the end of the frame. */
+	default void onDestroy() {
+	}
 }

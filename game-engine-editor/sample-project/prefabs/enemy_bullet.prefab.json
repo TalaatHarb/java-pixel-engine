@@ -1,0 +1,37 @@
+{
+    "name": "Enemy Bullet",
+    "tag": "enemyBullet",
+    "shape": "NONE",
+    "x": 0.0,
+    "y": 0.0,
+    "width": 16,
+    "height": 16,
+    "color": "#ffffff",
+    "visible": true,
+    "script": "scripts/enemy_bullet.groovy",
+    "components": [
+        {
+            "type": "SpriteRenderer",
+            "enabled": true,
+            "image": "sprites/shooter.png",
+            "cellWidth": 16,
+            "cellHeight": 16,
+            "frame": 5,
+            "offsetX": 0,
+            "offsetY": 0,
+            "flipX": false,
+            "flipY": false,
+            "scale": 1
+        },
+        {
+            "type": "BoxCollider",
+            "enabled": true,
+            "offsetX": 6,
+            "offsetY": 6,
+            "width": 4,
+            "height": 4,
+            "trigger": true
+        }
+    ],
+    "children": []
+}

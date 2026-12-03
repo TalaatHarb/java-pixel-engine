@@ -49,6 +49,7 @@ public class InspectorPanel extends DockPanel implements EditorContext.Listener 
 	private final JLabel header = new JLabel();
 
 	private final JTextField name = new JTextField();
+	private final JTextField tag = new JTextField();
 	private final JSpinner x = doubleSpinner();
 	private final JSpinner y = doubleSpinner();
 	private final JSpinner width = intSpinner(0, 4096);
@@ -95,6 +96,8 @@ public class InspectorPanel extends DockPanel implements EditorContext.Listener 
 	private JPanel entityForm() {
 		Form form = new Form();
 		form.row("Name", name);
+		tag.setToolTipText("Groups entities for scripts, e.g. other.tag == 'enemy' or scene.tagged('enemy')");
+		form.row("Tag", tag);
 		form.row("X", x);
 		form.row("Y", y);
 		form.row("Width", width);
@@ -125,6 +128,7 @@ public class InspectorPanel extends DockPanel implements EditorContext.Listener 
 		form.wide(components);
 
 		onText(name, () -> apply("name", e -> e.setName(name.getText())));
+		onText(tag, () -> apply("tag", e -> e.setTag(tag.getText())));
 		onNumber(x, "x", e -> e.setX(((Number) x.getValue()).doubleValue()));
 		onNumber(y, "y", e -> e.setY(((Number) y.getValue()).doubleValue()));
 		onNumber(width, "width", e -> e.setWidth((Integer) width.getValue()));
@@ -298,6 +302,7 @@ public class InspectorPanel extends DockPanel implements EditorContext.Listener 
 			} else {
 				header.setText("Entity: " + entity.getName());
 				setIfChanged(name, entity.getName());
+		setIfChanged(tag, entity.getTag());
 				x.setValue(entity.getX());
 				y.setValue(entity.getY());
 				width.setValue(entity.getWidth());

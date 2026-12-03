@@ -1,0 +1,129 @@
+{
+    "name": "Shooter",
+    "width": 192,
+    "height": 240,
+    "background": "#0b0e1a",
+    "entities": [
+        {
+            "name": "Stars",
+            "shape": "NONE",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 0,
+            "height": 0,
+            "color": "#ffffff",
+            "visible": true,
+            "script": "scripts/starfield.groovy",
+            "children": []
+        },
+        {
+            "name": "Game",
+            "shape": "NONE",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 0,
+            "height": 0,
+            "color": "#ffffff",
+            "visible": true,
+            "script": "scripts/shooter_game.groovy",
+            "children": []
+        },
+        {
+            "name": "Ship",
+            "tag": "player",
+            "shape": "NONE",
+            "x": 88.0,
+            "y": 208.0,
+            "width": 16,
+            "height": 16,
+            "color": "#ffffff",
+            "visible": true,
+            "script": "scripts/ship.groovy",
+            "components": [
+                {
+                    "type": "SpriteRenderer",
+                    "enabled": true,
+                    "image": "sprites/shooter.png",
+                    "cellWidth": 16,
+                    "cellHeight": 16,
+                    "frame": 0,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "flipX": false,
+                    "flipY": false,
+                    "scale": 1
+                },
+                {
+                    "type": "SpriteAnimator",
+                    "enabled": true,
+                    "clips": "fly: 0-1 @12",
+                    "initial": "fly",
+                    "speed": 1.0,
+                    "autoplay": true
+                },
+                {
+                    "type": "BoxCollider",
+                    "enabled": true,
+                    "offsetX": 3,
+                    "offsetY": 2,
+                    "width": 10,
+                    "height": 11,
+                    "trigger": true
+                }
+            ],
+            "children": []
+        },
+        {
+            "name": "Score",
+            "shape": "TEXT",
+            "x": 4.0,
+            "y": 4.0,
+            "width": 16,
+            "height": 16,
+            "color": "#ffffff",
+            "visible": true,
+            "text": "SCORE 0",
+            "textScale": 1,
+            "children": []
+        },
+        {
+            "name": "Lives",
+            "shape": "TEXT",
+            "x": 146.0,
+            "y": 4.0,
+            "width": 16,
+            "height": 16,
+            "color": "#e04f5f",
+            "visible": true,
+            "text": "LIVES 3",
+            "textScale": 1,
+            "children": []
+        },
+        {
+            "name": "Hint",
+            "shape": "TEXT",
+            "x": 24.0,
+            "y": 120.0,
+            "width": 16,
+            "height": 16,
+            "color": "#9fb0c0",
+            "visible": true,
+            "text": "ARROWS MOVE\nSPACE FIRES",
+            "textScale": 1,
+            "children": []
+        },
+        {
+            "name": "Message",
+            "shape": "TEXT",
+            "x": 48.0,
+            "y": 104.0,
+            "width": 16,
+            "height": 16,
+            "color": "#f2c14e",
+            "visible": false,
+            "text": "GAME OVER\n\nENTER RESTARTS",
+            "textScale": 1,
+            "children": []
+        }
+    ]
+}

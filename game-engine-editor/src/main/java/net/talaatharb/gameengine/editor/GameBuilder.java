@@ -98,6 +98,9 @@ public class GameBuilder {
 				StandardCharsets.UTF_8);
 		copyTree(project.getScenesDir(), resources.resolve("scenes"));
 		copyTree(project.getScriptsDir(), resources.resolve("scripts"));
+		if (Files.isDirectory(project.getPrefabsDir())) {
+			copyTree(project.getPrefabsDir(), resources.resolve("prefabs"));
+		}
 		for (String image : project.images()) {
 			Path target = resources.resolve(image);
 			Files.createDirectories(target.getParent());
@@ -330,7 +333,7 @@ public class GameBuilder {
 		return value.startsWith("${") ? fallback : value;
 	}
 
-	/** Whether the engine modules (with scene support) are in the local Maven repository. */
+	/** Whether the engine modules (with scene loading support) are in the local Maven repository. */
 	public static boolean engineInstalled() {
 		Path repository = localRepository();
 		String version = engineVersion();
@@ -343,7 +346,7 @@ public class GameBuilder {
 		Path groovy = group.resolve("game-engine-groovy").resolve(version)
 				.resolve("game-engine-groovy-" + version + ".jar");
 		try (ZipFile jar = new ZipFile(groovy.toFile())) {
-			return jar.getEntry("net/talaatharb/gameengine/scripting/ScenePlayer.class") != null;
+			return jar.getEntry("net/talaatharb/gameengine/scripting/SceneLoader.class") != null;
 		} catch (IOException e) {
 			return false;
 		}

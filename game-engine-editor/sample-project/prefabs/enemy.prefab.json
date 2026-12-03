@@ -1,0 +1,45 @@
+{
+    "name": "Enemy",
+    "tag": "enemy",
+    "shape": "NONE",
+    "x": 0.0,
+    "y": 0.0,
+    "width": 16,
+    "height": 16,
+    "color": "#ffffff",
+    "visible": true,
+    "script": "scripts/enemy.groovy",
+    "components": [
+        {
+            "type": "SpriteRenderer",
+            "enabled": true,
+            "image": "sprites/shooter.png",
+            "cellWidth": 16,
+            "cellHeight": 16,
+            "frame": 2,
+            "offsetX": 0,
+            "offsetY": 0,
+            "flipX": false,
+            "flipY": false,
+            "scale": 1
+        },
+        {
+            "type": "SpriteAnimator",
+            "enabled": true,
+            "clips": "fly: 2-3 @4",
+            "initial": "fly",
+            "speed": 1.0,
+            "autoplay": true
+        },
+        {
+            "type": "BoxCollider",
+            "enabled": true,
+            "offsetX": 1,
+            "offsetY": 2,
+            "width": 14,
+            "height": 9,
+            "trigger": true
+        }
+    ],
+    "children": []
+}

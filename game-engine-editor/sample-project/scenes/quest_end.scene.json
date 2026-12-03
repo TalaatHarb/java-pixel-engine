@@ -1,0 +1,59 @@
+{
+    "name": "The End",
+    "width": 320,
+    "height": 180,
+    "background": "#0f1724",
+    "entities": [
+        {
+            "name": "Summary",
+            "shape": "NONE",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 0,
+            "height": 0,
+            "color": "#ffffff",
+            "visible": true,
+            "script": "scripts/quest_end.groovy",
+            "children": []
+        },
+        {
+            "name": "Result",
+            "shape": "TEXT",
+            "x": 100.0,
+            "y": 50.0,
+            "width": 16,
+            "height": 16,
+            "color": "#f2c14e",
+            "visible": true,
+            "text": "YOU WIN!",
+            "textScale": 2,
+            "children": []
+        },
+        {
+            "name": "Final",
+            "shape": "TEXT",
+            "x": 100.0,
+            "y": 90.0,
+            "width": 16,
+            "height": 16,
+            "color": "#f6e9bd",
+            "visible": true,
+            "text": "SCORE 0",
+            "textScale": 1,
+            "children": []
+        },
+        {
+            "name": "Prompt",
+            "shape": "TEXT",
+            "x": 100.0,
+            "y": 130.0,
+            "width": 16,
+            "height": 16,
+            "color": "#91a9bf",
+            "visible": true,
+            "text": "ENTER: TITLE SCREEN",
+            "textScale": 1,
+            "children": []
+        }
+    ]
+}

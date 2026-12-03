@@ -15,9 +15,13 @@ import net.talaatharb.gameengine.scene.Scene;
 import net.talaatharb.gameengine.scene.Shape;
 import net.talaatharb.gameengine.scripting.SceneIO;
 
-/** A project folder holding {@code scenes/*.scene.json} and {@code scripts/*.groovy}. */
+/**
+ * A project folder holding {@code scenes/*.scene.json}, {@code scripts/*.groovy}
+ * and {@code prefabs/*.prefab.json}.
+ */
 public class Project {
 	public static final String SCENE_SUFFIX = ".scene.json";
+	public static final String PREFAB_SUFFIX = ".prefab.json";
 	public static final String SCRIPT_SUFFIX = ".groovy";
 
 	private static final Pattern NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
@@ -50,6 +54,10 @@ public class Project {
 		return root.resolve("scripts");
 	}
 
+	public Path getPrefabsDir() {
+		return root.resolve("prefabs");
+	}
+
 	public String getName() {
 		return root.getFileName() == null ? root.toString() : root.getFileName().toString();
 	}
@@ -70,6 +78,31 @@ public class Project {
 	public List<String> scripts() throws IOException {
 		return list(getScriptsDir(), SCRIPT_SUFFIX).stream().map(this::relativize)
 				.collect(Collectors.toList());
+	}
+
+	/** Prefab files as project-relative paths, as used by {@code scene.instantiate(...)}. */
+	public List<String> prefabs() throws IOException {
+		if (!Files.isDirectory(getPrefabsDir())) {
+			return List.of();
+		}
+		return list(getPrefabsDir(), PREFAB_SUFFIX).stream().map(this::relativize).collect(Collectors.toList());
+	}
+
+	public static boolean isPrefab(Path file) {
+		return file.getFileName().toString().endsWith(PREFAB_SUFFIX);
+	}
+
+	/** The prefab file for a name, e.g. {@code prefabs/bullet.prefab.json}; the name is validated. */
+	public Path prefabFile(String name) throws IOException {
+		return getPrefabsDir().resolve(checkName(name) + PREFAB_SUFFIX);
+	}
+
+	/** Saves a copy of an entity (with its components and children) as a prefab, replacing any existing one. */
+	public Path savePrefab(String name, Entity entity) throws IOException {
+		Path file = prefabFile(name);
+		Files.createDirectories(file.getParent());
+		SceneIO.savePrefab(entity, file);
+		return file;
 	}
 
 	/** Image files anywhere in the project except hidden folders and build output, as relative paths. */
@@ -173,7 +206,10 @@ public class Project {
 
 	public static String displayName(Path file) {
 		String name = file.getFileName().toString();
-		return name.endsWith(SCENE_SUFFIX) ? name.substring(0, name.length() - SCENE_SUFFIX.length())
+		if (name.endsWith(SCENE_SUFFIX)) {
+			return name.substring(0, name.length() - SCENE_SUFFIX.length());
+		}
+		return name.endsWith(PREFAB_SUFFIX) ? name.substring(0, name.length() - PREFAB_SUFFIX.length()) + " (prefab)"
 				: name;
 	}
 }

@@ -1,0 +1,453 @@
+{
+    "name": "Level 2",
+    "width": 320,
+    "height": 180,
+    "background": "#22172e",
+    "entities": [
+        {
+            "name": "Level",
+            "shape": "NONE",
+            "x": 0.0,
+            "y": 0.0,
+            "width": 0,
+            "height": 0,
+            "color": "#ffffff",
+            "visible": true,
+            "script": "scripts/quest_level.groovy",
+            "children": []
+        },
+        {
+            "name": "Score",
+            "shape": "TEXT",
+            "x": 4.0,
+            "y": 4.0,
+            "width": 16,
+            "height": 16,
+            "color": "#f6e9bd",
+            "visible": true,
+            "text": "SCORE 0",
+            "textScale": 1,
+            "children": []
+        },
+        {
+            "name": "Lives",
+            "shape": "TEXT",
+            "x": 270.0,
+            "y": 4.0,
+            "width": 16,
+            "height": 16,
+            "color": "#e94c4c",
+            "visible": true,
+            "text": "LIVES 3",
+            "textScale": 1,
+            "children": []
+        },
+        {
+            "name": "Title",
+            "shape": "TEXT",
+            "x": 130.0,
+            "y": 4.0,
+            "width": 16,
+            "height": 16,
+            "color": "#91a9bf",
+            "visible": true,
+            "text": "LEVEL",
+            "textScale": 1,
+            "children": []
+        },
+        {
+            "name": "Coin 1",
+            "tag": "coin",
+            "shape": "NONE",
+            "x": 60.0,
+            "y": 30.0,
+            "width": 16,
+            "height": 16,
+            "color": "#f2c14e",
+            "visible": true,
+            "children": [],
+            "components": [
+                {
+                    "type": "SpriteRenderer",
+                    "enabled": true,
+                    "image": "sprites/hero.png",
+                    "cellWidth": 16,
+                    "cellHeight": 16,
+                    "frame": 8,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "flipX": false,
+                    "flipY": false,
+                    "scale": 1
+                },
+                {
+                    "type": "SpriteAnimator",
+                    "enabled": true,
+                    "clips": "spin: 8-10 @8 pingpong",
+                    "initial": "spin",
+                    "speed": 1.0,
+                    "autoplay": true
+                },
+                {
+                    "type": "BoxCollider",
+                    "enabled": true,
+                    "offsetX": 3,
+                    "offsetY": 3,
+                    "width": 10,
+                    "height": 10,
+                    "trigger": true
+                }
+            ]
+        },
+        {
+            "name": "Coin 2",
+            "tag": "coin",
+            "shape": "NONE",
+            "x": 60.0,
+            "y": 140.0,
+            "width": 16,
+            "height": 16,
+            "color": "#f2c14e",
+            "visible": true,
+            "children": [],
+            "components": [
+                {
+                    "type": "SpriteRenderer",
+                    "enabled": true,
+                    "image": "sprites/hero.png",
+                    "cellWidth": 16,
+                    "cellHeight": 16,
+                    "frame": 8,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "flipX": false,
+                    "flipY": false,
+                    "scale": 1
+                },
+                {
+                    "type": "SpriteAnimator",
+                    "enabled": true,
+                    "clips": "spin: 8-10 @8 pingpong",
+                    "initial": "spin",
+                    "speed": 1.0,
+                    "autoplay": true
+                },
+                {
+                    "type": "BoxCollider",
+                    "enabled": true,
+                    "offsetX": 3,
+                    "offsetY": 3,
+                    "width": 10,
+                    "height": 10,
+                    "trigger": true
+                }
+            ]
+        },
+        {
+            "name": "Coin 3",
+            "tag": "coin",
+            "shape": "NONE",
+            "x": 140.0,
+            "y": 30.0,
+            "width": 16,
+            "height": 16,
+            "color": "#f2c14e",
+            "visible": true,
+            "children": [],
+            "components": [
+                {
+                    "type": "SpriteRenderer",
+                    "enabled": true,
+                    "image": "sprites/hero.png",
+                    "cellWidth": 16,
+                    "cellHeight": 16,
+                    "frame": 8,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "flipX": false,
+                    "flipY": false,
+                    "scale": 1
+                },
+                {
+                    "type": "SpriteAnimator",
+                    "enabled": true,
+                    "clips": "spin: 8-10 @8 pingpong",
+                    "initial": "spin",
+                    "speed": 1.0,
+                    "autoplay": true
+                },
+                {
+                    "type": "BoxCollider",
+                    "enabled": true,
+                    "offsetX": 3,
+                    "offsetY": 3,
+                    "width": 10,
+                    "height": 10,
+                    "trigger": true
+                }
+            ]
+        },
+        {
+            "name": "Coin 4",
+            "tag": "coin",
+            "shape": "NONE",
+            "x": 140.0,
+            "y": 140.0,
+            "width": 16,
+            "height": 16,
+            "color": "#f2c14e",
+            "visible": true,
+            "children": [],
+            "components": [
+                {
+                    "type": "SpriteRenderer",
+                    "enabled": true,
+                    "image": "sprites/hero.png",
+                    "cellWidth": 16,
+                    "cellHeight": 16,
+                    "frame": 8,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "flipX": false,
+                    "flipY": false,
+                    "scale": 1
+                },
+                {
+                    "type": "SpriteAnimator",
+                    "enabled": true,
+                    "clips": "spin: 8-10 @8 pingpong",
+                    "initial": "spin",
+                    "speed": 1.0,
+                    "autoplay": true
+                },
+                {
+                    "type": "BoxCollider",
+                    "enabled": true,
+                    "offsetX": 3,
+                    "offsetY": 3,
+                    "width": 10,
+                    "height": 10,
+                    "trigger": true
+                }
+            ]
+        },
+        {
+            "name": "Coin 5",
+            "tag": "coin",
+            "shape": "NONE",
+            "x": 230.0,
+            "y": 30.0,
+            "width": 16,
+            "height": 16,
+            "color": "#f2c14e",
+            "visible": true,
+            "children": [],
+            "components": [
+                {
+                    "type": "SpriteRenderer",
+                    "enabled": true,
+                    "image": "sprites/hero.png",
+                    "cellWidth": 16,
+                    "cellHeight": 16,
+                    "frame": 8,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "flipX": false,
+                    "flipY": false,
+                    "scale": 1
+                },
+                {
+                    "type": "SpriteAnimator",
+                    "enabled": true,
+                    "clips": "spin: 8-10 @8 pingpong",
+                    "initial": "spin",
+                    "speed": 1.0,
+                    "autoplay": true
+                },
+                {
+                    "type": "BoxCollider",
+                    "enabled": true,
+                    "offsetX": 3,
+                    "offsetY": 3,
+                    "width": 10,
+                    "height": 10,
+                    "trigger": true
+                }
+            ]
+        },
+        {
+            "name": "Coin 6",
+            "tag": "coin",
+            "shape": "NONE",
+            "x": 230.0,
+            "y": 140.0,
+            "width": 16,
+            "height": 16,
+            "color": "#f2c14e",
+            "visible": true,
+            "children": [],
+            "components": [
+                {
+                    "type": "SpriteRenderer",
+                    "enabled": true,
+                    "image": "sprites/hero.png",
+                    "cellWidth": 16,
+                    "cellHeight": 16,
+                    "frame": 8,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "flipX": false,
+                    "flipY": false,
+                    "scale": 1
+                },
+                {
+                    "type": "SpriteAnimator",
+                    "enabled": true,
+                    "clips": "spin: 8-10 @8 pingpong",
+                    "initial": "spin",
+                    "speed": 1.0,
+                    "autoplay": true
+                },
+                {
+                    "type": "BoxCollider",
+                    "enabled": true,
+                    "offsetX": 3,
+                    "offsetY": 3,
+                    "width": 10,
+                    "height": 10,
+                    "trigger": true
+                }
+            ]
+        },
+        {
+            "name": "Hazard 1",
+            "tag": "hazard",
+            "shape": "RECTANGLE",
+            "x": 100.0,
+            "y": 60.0,
+            "width": 12,
+            "height": 12,
+            "color": "#e94c4c",
+            "visible": true,
+            "script": "scripts/quest_hazard.groovy",
+            "children": [],
+            "components": [
+                {
+                    "type": "BoxCollider",
+                    "enabled": true,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "width": 0,
+                    "height": 0,
+                    "trigger": true
+                }
+            ]
+        },
+        {
+            "name": "Hazard 2",
+            "tag": "hazard",
+            "shape": "RECTANGLE",
+            "x": 180.0,
+            "y": 110.0,
+            "width": 12,
+            "height": 12,
+            "color": "#e94c4c",
+            "visible": true,
+            "script": "scripts/quest_hazard.groovy",
+            "children": [],
+            "components": [
+                {
+                    "type": "BoxCollider",
+                    "enabled": true,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "width": 0,
+                    "height": 0,
+                    "trigger": true
+                }
+            ]
+        },
+        {
+            "name": "Hazard 3",
+            "tag": "hazard",
+            "shape": "RECTANGLE",
+            "x": 240.0,
+            "y": 84.0,
+            "width": 12,
+            "height": 12,
+            "color": "#e94c4c",
+            "visible": true,
+            "script": "scripts/quest_hazard.groovy",
+            "children": [],
+            "components": [
+                {
+                    "type": "BoxCollider",
+                    "enabled": true,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "width": 0,
+                    "height": 0,
+                    "trigger": true
+                }
+            ]
+        },
+        {
+            "name": "Exit",
+            "tag": "exit",
+            "shape": "RECTANGLE",
+            "x": 300.0,
+            "y": 78.0,
+            "width": 12,
+            "height": 24,
+            "color": "#5a6475",
+            "visible": true,
+            "script": "scripts/quest_exit.groovy",
+            "children": []
+        },
+        {
+            "name": "Player",
+            "tag": "player",
+            "shape": "NONE",
+            "x": 20.0,
+            "y": 80.0,
+            "width": 16,
+            "height": 16,
+            "color": "#4fd18b",
+            "visible": true,
+            "script": "scripts/quest_player.groovy",
+            "children": [],
+            "components": [
+                {
+                    "type": "SpriteRenderer",
+                    "enabled": true,
+                    "image": "sprites/hero.png",
+                    "cellWidth": 16,
+                    "cellHeight": 16,
+                    "frame": 0,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "flipX": false,
+                    "flipY": false,
+                    "scale": 1
+                },
+                {
+                    "type": "SpriteAnimator",
+                    "enabled": true,
+                    "clips": "idle: 0-1 @2\nwalk: 4-7 @10",
+                    "initial": "idle",
+                    "speed": 1.0,
+                    "autoplay": true
+                },
+                {
+                    "type": "BoxCollider",
+                    "enabled": true,
+                    "offsetX": 3,
+                    "offsetY": 1,
+                    "width": 10,
+                    "height": 15,
+                    "trigger": false
+                }
+            ]
+        }
+    ]
+}

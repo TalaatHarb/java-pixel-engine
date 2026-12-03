@@ -108,8 +108,24 @@ public class EditorContext {
 		filesChanged();
 	}
 
+	/** Opens a scene, or a prefab ({@code *.prefab.json}) as a scene holding just its entity. */
 	public void openScene(Path file) throws IOException {
-		setScene(SceneIO.load(file), file);
+		if (Project.isPrefab(file)) {
+			Scene prefabScene = new Scene();
+			prefabScene.setName(Project.displayName(file).replace(" (prefab)", ""));
+			prefabScene.setWidth(scene.getWidth());
+			prefabScene.setHeight(scene.getHeight());
+			prefabScene.setBackground(scene.getBackground());
+			prefabScene.add(SceneIO.loadPrefab(file));
+			setScene(prefabScene, file);
+		} else {
+			setScene(SceneIO.load(file), file);
+		}
+	}
+
+	/** True when the open document is a prefab rather than a scene. */
+	public boolean isEditingPrefab() {
+		return scenePath != null && Project.isPrefab(scenePath);
 	}
 
 	public void setScene(Scene scene, Path file) {
@@ -131,7 +147,14 @@ public class EditorContext {
 	}
 
 	public void saveSceneAs(Path file) throws IOException {
-		SceneIO.save(scene, file);
+		if (Project.isPrefab(file)) {
+			if (scene.getEntities().size() != 1) {
+				throw new IOException("A prefab must have exactly one top-level entity; put the others inside it");
+			}
+			SceneIO.savePrefab(scene.getEntities().get(0), file);
+		} else {
+			SceneIO.save(scene, file);
+		}
 		scenePath = file;
 		dirty = false;
 		log("Saved " + file.getFileName());
@@ -237,6 +260,29 @@ public class EditorContext {
 		entity.setX(Math.round(scene.getWidth() / 2.0 - 8 - parent.worldX()));
 		entity.setY(Math.round(scene.getHeight() / 2.0 - 8 - parent.worldY()));
 		parent.addChild(entity);
+		structureChanged();
+		select(entity);
+		return entity;
+	}
+
+	/** Saves the selection as {@code prefabs/<name>.prefab.json}; returns its project-relative path. */
+	public String saveSelectionAsPrefab(String name) throws IOException {
+		if (selection == null) {
+			throw new IOException("Select an entity to save as a prefab");
+		}
+		Path file = project.savePrefab(name, selection);
+		String relative = project.relativize(file);
+		log("Saved prefab " + relative + " (scripts create it with scene.instantiate('" + relative + "', x, y))");
+		filesChanged();
+		return relative;
+	}
+
+	/** Adds a copy of a prefab to the top level of the scene at its saved position. */
+	public Entity addPrefab(String relative) throws IOException {
+		Entity entity = SceneIO.loadPrefab(project.resolve(relative));
+		checkpoint(null);
+		entity.setName(uniqueName(entity.getName()));
+		scene.add(entity);
 		structureChanged();
 		select(entity);
 		return entity;

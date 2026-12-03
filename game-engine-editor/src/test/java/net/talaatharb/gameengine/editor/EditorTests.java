@@ -96,7 +96,33 @@ class EditorTests {
 		Scene scene = SceneIO.load(project.defaultScene());
 		scene.setAssets(EditorContext.projectAssets(project));
 		TestKeyboard keys = new TestKeyboard();
-		Game game = new Game(scene.getHeight(), scene.getWidth(), "test") {
+		Game game = testGame(scene, keys);
+		ScenePlayer player = new ScenePlayer(scene, game, ScenePlayer.projectScripts(project.getRoot()));
+		player.start();
+		Entity running = player.getScene().find("Player");
+		Entity coin = player.getScene().find("Coin");
+		running.setX(coin.getX() - 20);
+		running.setY(coin.getY());
+		keys.press(Keyboard.VK_RIGHT);
+		for (int i = 0; i < 60 && "SCORE 0".equals(player.getScene().find("Score").getText()); i++) {
+			player.update(STEP);
+		}
+		player.getBehaviours().forEach(b -> assertFalse(b.getScript().isFailed(),
+				() -> b.getScript().getName() + ": " + b.getScript().getLastError()));
+		assertTrue(running.getX() > scene.find("Player").getX());
+		assertEquals("SCORE 1", player.getScene().find("Score").getText());
+		assertEquals("walk", running.getComponent(SpriteAnimator.class).getCurrent());
+		assertNotNull(running.getComponent(SpriteRenderer.class).getSprite(), "sprite sheet loads from the project");
+		Entity crate = player.getScene().find("Crate");
+		assertTrue(crate.getY() > scene.find("Crate").getY(), "rigid body falls");
+
+		keys.press(Keyboard.VK_ESCAPE);
+		player.update(STEP);
+		assertFalse(game.isRunning());
+	}
+
+	private static Game testGame(Scene scene, TestKeyboard keys) {
+		return new Game(scene.getHeight(), scene.getWidth(), "test") {
 			{
 				input = new Input() {
 					{
@@ -130,28 +156,134 @@ class EditorTests {
 			public void render(Renderer renderer) {
 			}
 		};
-		ScenePlayer player = new ScenePlayer(scene, game, ScenePlayer.projectScripts(project.getRoot()));
+	}
+
+	@Test
+	void shooterSampleSpawnsBulletsThatDestroyEnemies() throws IOException {
+		Project project = new Project(Path.of("sample-project"));
+		Scene scene = SceneIO.load(project.getScenesDir().resolve("shooter.scene.json"));
+		scene.setAssets(EditorContext.projectAssets(project));
+		TestKeyboard keys = new TestKeyboard();
+		Game game = testGame(scene, keys);
+		ScenePlayer player = new ScenePlayer(scene, game, ScenePlayer.projectScripts(project.getRoot()),
+				ScenePlayer.projectPrefabs(project.getRoot()));
 		player.start();
-		Entity running = player.getScene().find("Player");
-		Entity coin = player.getScene().find("Coin");
-		running.setX(coin.getX() - 20);
-		running.setY(coin.getY());
-		keys.press(Keyboard.VK_RIGHT);
-		for (int i = 0; i < 60 && "SCORE 0".equals(player.getScene().find("Score").getText()); i++) {
+		Scene running = player.getScene();
+		Entity ship = running.findTagged("player");
+		running.instantiate("prefabs/enemy.prefab.json", ship.getX(), ship.getY() - 70);
+		keys.press(Keyboard.VK_SPACE);
+		int maxBullets = 0;
+		boolean exploded = false;
+		for (int i = 0; i < 240 && ((Number) running.getState().get("score")).intValue() == 0; i++) {
 			player.update(STEP);
+			maxBullets = Math.max(maxBullets, running.tagged("bullet").size());
+			exploded |= !running.tagged("effect").isEmpty();
 		}
 		player.getBehaviours().forEach(b -> assertFalse(b.getScript().isFailed(),
 				() -> b.getScript().getName() + ": " + b.getScript().getLastError()));
-		assertTrue(running.getX() > scene.find("Player").getX());
-		assertEquals("SCORE 1", player.getScene().find("Score").getText());
-		assertEquals("walk", running.getComponent(SpriteAnimator.class).getCurrent());
-		assertNotNull(running.getComponent(SpriteRenderer.class).getSprite(), "sprite sheet loads from the project");
-		Entity crate = player.getScene().find("Crate");
-		assertTrue(crate.getY() > scene.find("Crate").getY(), "rigid body falls");
+		assertTrue(maxBullets > 1, "holding space fires bullet prefabs");
+		assertEquals(10, running.getState().get("score"));
+		assertTrue(exploded, "a destroyed enemy spawns an explosion prefab");
+		player.update(STEP);
+		assertEquals("SCORE 10", running.find("Score").getText());
+		assertNotNull(ship.getComponent(SpriteRenderer.class).getSprite(), "sprite sheet loads from the project");
 
 		keys.press(Keyboard.VK_ESCAPE);
 		player.update(STEP);
 		assertFalse(game.isRunning());
+	}
+
+	@Test
+	void coinQuestPlaysThroughItsScenes() throws IOException {
+		Project project = new Project(Path.of("sample-project"));
+		EditorContext context = new EditorContext(project);
+		context.openScene(project.getScenesDir().resolve("quest_title.scene.json"));
+		TestKeyboard keys = new TestKeyboard();
+		Game game = testGame(context.getScene(), keys);
+		ScenePlayer player = new ScenePlayer(context.getScene(), game, ScenePlayer.projectScripts(project.getRoot()),
+				ScenePlayer.projectPrefabs(project.getRoot()), SceneViewPanel.sceneLoader(context));
+		player.getScene().setPath(SceneViewPanel.editedScenePath(context));
+		assertEquals("scenes/quest_title.scene.json", player.getScene().getPath());
+		player.start();
+		keys.tap(Keyboard.VK_ENTER);
+		player.update(STEP);
+		assertEquals("Level 1", player.getScene().getName());
+		assertEquals("SCORE 0", player.getScene().find("Score").getText());
+
+		collectCoinsAndExit(player);
+		Scene level2 = player.getScene();
+		assertEquals("Level 2", level2.getName());
+		assertEquals(4, level2.getState().get("score"), "level 1 coins are banked at the exit");
+		assertNotNull(level2.find("Player").getComponent(SpriteRenderer.class).getSprite(), "assets carry over");
+
+		Entity hazard = level2.findTagged("hazard");
+		level2.findTagged("player").setX(hazard.getX());
+		level2.findTagged("player").setY(hazard.getY());
+		player.update(STEP);
+		assertNotSame(level2, player.getScene(), "touching a hazard restarts the level");
+		assertEquals("Level 2", player.getScene().getName());
+		assertEquals(2, player.getScene().getState().get("lives"));
+		assertEquals(6, player.getScene().tagged("coin").size());
+
+		collectCoinsAndExit(player);
+		Scene end = player.getScene();
+		assertEquals("The End", end.getName());
+		assertEquals("YOU WIN!", end.find("Result").getText());
+		assertEquals("SCORE 10", end.find("Final").getText());
+		player.getBehaviours().forEach(b -> assertFalse(b.getScript().isFailed(),
+				() -> b.getScript().getName() + ": " + b.getScript().getLastError()));
+		keys.tap(Keyboard.VK_ENTER);
+		player.update(STEP);
+		assertEquals("Title", player.getScene().getName());
+	}
+
+	private static void collectCoinsAndExit(ScenePlayer player) {
+		Scene level = player.getScene();
+		Entity hero = level.findTagged("player");
+		for (Entity coin : level.tagged("coin")) {
+			hero.setX(coin.getX());
+			hero.setY(coin.getY());
+			player.update(STEP);
+			player.update(STEP);
+			player.getBehaviours().forEach(b -> assertFalse(b.getScript().isFailed(),
+					() -> b.getScript().getName() + ": " + b.getScript().getLastError()));
+		}
+		assertTrue(level.tagged("coin").isEmpty());
+		assertEquals(0x4fd18b, level.findTagged("exit").getColor(), "the exit opens");
+		Entity exit = level.findTagged("exit");
+		hero.setX(exit.getX());
+		hero.setY(exit.getY());
+		player.update(STEP);
+		assertNotSame(level, player.getScene(), "the open exit loads the next scene");
+	}
+
+	@Test
+	void selectionSavesAsPrefabThatCanBeEditedAndAdded() throws IOException {
+		Project project = Project.create(dir.resolve("prefabs"));
+		EditorContext context = new EditorContext(project);
+		context.openScene(project.defaultScene());
+		Entity hero = context.getScene().find("Player");
+		hero.setTag("player");
+		hero.addChild(new Entity("Gun", Shape.RECTANGLE));
+		context.select(hero);
+		String prefab = context.saveSelectionAsPrefab("hero");
+		assertEquals("prefabs/hero.prefab.json", prefab);
+		assertEquals(java.util.List.of(prefab), project.prefabs());
+
+		Entity added = context.addPrefab(prefab);
+		assertEquals("Player 2", added.getName());
+		assertEquals("player", added.getTag());
+		assertEquals(1, added.getChildren().size());
+		assertTrue(context.canUndo());
+
+		context.openScene(project.resolve(prefab));
+		assertTrue(context.isEditingPrefab());
+		assertEquals("hero (prefab)", context.getTitle());
+		context.getScene().getEntities().get(0).setWidth(30);
+		context.saveScene();
+		assertEquals(30, SceneIO.loadPrefab(project.resolve(prefab)).getWidth());
+		context.getScene().add(new Entity("Extra", Shape.RECTANGLE));
+		assertThrows(IOException.class, context::saveScene, "a prefab has one top-level entity");
 	}
 
 	@Test
@@ -183,6 +315,7 @@ class EditorTests {
 		Files.createDirectories(project.resolve("build"));
 		Files.write(project.resolve("build/stale.png"), new byte[] { 1 });
 		assertEquals(java.util.List.of("art/hero.png"), project.images());
+		project.savePrefab("bullet", new Entity("Bullet", Shape.RECTANGLE));
 		BuildSettings settings = BuildSettings.load(project);
 		settings.setTitle("Coin: Rush!");
 		GameBuilder builder = new GameBuilder(project, settings, message -> { });
@@ -198,6 +331,7 @@ class EditorTests {
 		Path resources = maven.resolve("src/main/resources");
 		assertTrue(Files.isRegularFile(resources.resolve("scripts/player.groovy")));
 		assertTrue(Files.isRegularFile(resources.resolve("art/hero.png")), "images are packaged");
+		assertTrue(Files.isRegularFile(resources.resolve("prefabs/bullet.prefab.json")), "prefabs are packaged");
 		java.util.Properties game = new java.util.Properties();
 		try (java.io.Reader reader = Files.newBufferedReader(resources.resolve("game.properties"))) {
 			game.load(reader);
@@ -219,6 +353,11 @@ class EditorTests {
 	private static final class TestKeyboard extends Keyboard {
 		void press(int key) {
 			setKeyDown(key, true);
+		}
+
+		void tap(int key) {
+			setKeyDown(key, true);
+			setKeyDown(key, false);
 		}
 
 		@Override

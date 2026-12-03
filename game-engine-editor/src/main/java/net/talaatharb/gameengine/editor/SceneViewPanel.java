@@ -9,8 +9,10 @@ import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Function;
 
 import javax.swing.AbstractAction;
 import javax.swing.Box;
@@ -106,8 +108,9 @@ public class SceneViewPanel extends DockPanel implements EditorContext.Listener 
 		playZoom = zoom();
 		game = new EditorGame(scene.getWidth(), scene.getHeight(), view, playZoom);
 		try {
-			player = new ScenePlayer(scene, game,
-					ScenePlayer.projectScripts(context.getProject().getRoot()));
+			player = new ScenePlayer(scene, game, ScenePlayer.projectScripts(context.getProject().getRoot()),
+					ScenePlayer.projectPrefabs(context.getProject().getRoot()), sceneLoader(context));
+			player.getScene().setPath(editedScenePath(context));
 			reportedErrors.clear();
 			player.start();
 		} catch (RuntimeException e) {
@@ -147,8 +150,12 @@ public class SceneViewPanel extends DockPanel implements EditorContext.Listener 
 		lastTick = now;
 		try {
 			while (accumulator >= STEP && game.isRunning()) {
+				Scene before = player.getScene();
 				player.update(STEP);
 				accumulator -= STEP;
+				if (player.getScene() != before) {
+					context.log("Loaded scene " + player.getScene().getPath());
+				}
 			}
 			reportErrors();
 			if (!game.isRunning()) {
@@ -163,6 +170,30 @@ public class SceneViewPanel extends DockPanel implements EditorContext.Listener 
 			return;
 		}
 		view.repaint();
+	}
+
+	/** The project-relative path of the edited scene file, or null for unsaved scenes and prefabs. */
+	static String editedScenePath(EditorContext context) {
+		Path file = context.getScenePath();
+		return file == null || context.isEditingPrefab() ? null : context.getProject().relativize(file);
+	}
+
+	/**
+	 * Loads scenes from the project for {@code scene.load(...)}; the edited scene
+	 * comes from the editor, so unsaved changes are played too.
+	 */
+	static Function<String, Scene> sceneLoader(EditorContext context) {
+		Function<String, Scene> files = ScenePlayer.projectScenes(context.getProject().getRoot());
+		Scene edited = context.getScene();
+		String editedPath = editedScenePath(context);
+		return path -> {
+			if (path.equals(editedPath)) {
+				Scene copy = edited.copy();
+				copy.setPath(path);
+				return copy;
+			}
+			return files.apply(path);
+		};
 	}
 
 	private void reportErrors() {

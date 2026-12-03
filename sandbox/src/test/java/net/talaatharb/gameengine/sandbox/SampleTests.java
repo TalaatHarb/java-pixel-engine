@@ -9,6 +9,7 @@ import net.talaatharb.gameengine.graphics.Renderer;
 import net.talaatharb.gameengine.input.Input;
 import net.talaatharb.gameengine.input.Keyboard;
 import net.talaatharb.gameengine.input.Mouse;
+import net.talaatharb.gameengine.scene.Entity;
 import net.talaatharb.gameengine.scripting.GameScript;
 
 class SampleTests {
@@ -258,6 +259,61 @@ class SampleTests {
 		game.update(STEP);
 		assertEquals(0, game.collected());
 		assertNotNull(game.scene().find("Coin 1"));
+	}
+
+	@Test
+	void spaceShooterFiresBulletPrefabsThatDestroyEnemies() {
+		Keys keys = new Keys();
+		Random fixed = new Random() {
+			@Override public double nextDouble() { return 0; } // enemies spawn at the far left
+		};
+		SpaceShooter game = new SpaceShooter(fixed) {{
+			input = new TestInput(keys);
+			spriteSheetLoader = new net.talaatharb.gameengine.graphics.AWTSpriteSheetLoader();
+			reset();
+		}};
+		Entity ship = game.ship();
+		assertEquals(ship, game.scene().findTagged("player"), "the ship is a prefab instance");
+		game.scene().instantiate(SpaceShooter.ENEMY, ship.getX(), ship.getY() - 80);
+		keys.down(Keyboard.VK_SPACE);
+		boolean exploded = false;
+		for (int i = 0; i < 120 && game.score() == 0; i++) {
+			game.update(STEP);
+			exploded |= !game.scene().tagged("effect").isEmpty();
+		}
+		keys.up(Keyboard.VK_SPACE);
+		assertEquals(10, game.score(), "two bullet hits destroy an enemy");
+		assertTrue(game.shotsFired() > 1);
+		assertTrue(exploded, "a destroyed enemy spawns an explosion prefab");
+
+		TestRenderer renderer = new TestRenderer(SpaceShooter.WIDTH, SpaceShooter.HEIGHT);
+		game.render(renderer);
+		int sx = (int) ship.getX(), sy = (int) ship.getY();
+		assertFalse(hasOnly(renderer, sx, sy, sx + 16, sy + 16, 0x0b0e1a), "ship sprite drawn");
+
+		for (int i = 0; i < 60; i++) game.update(STEP);
+		assertTrue(game.scene().tagged("bullet").isEmpty(), "bullets leave the screen and are destroyed");
+		assertTrue(game.scene().tagged("effect").isEmpty(), "explosions remove themselves");
+
+		for (int i = 0; i < 3 && !game.isGameOver(); i++) {
+			game.scene().instantiate(SpaceShooter.ENEMY_BULLET, ship.getX(), ship.getY());
+			for (int j = 0; j < 130; j++) game.update(STEP); // outlast the invulnerability
+		}
+		assertTrue(game.isGameOver(), "enemy bullets cost lives");
+		assertEquals(0, game.lives());
+		assertTrue(ship.isDestroyed());
+		keys.tap(Keyboard.VK_ENTER);
+		game.update(STEP);
+		assertFalse(game.isGameOver());
+		assertEquals(0, game.score());
+		assertNotSame(ship, game.ship());
+	}
+
+	private static boolean hasOnly(TestRenderer renderer, int x0, int y0, int x1, int y1, int color) {
+		for (int y = y0; y < y1; y++)
+			for (int x = x0; x < x1; x++)
+				if (renderer.pixel(x, y) != color) return false;
+		return true;
 	}
 
 	private static boolean hasColor(TestRenderer renderer, int x0, int y0, int x1, int y1, int color) {

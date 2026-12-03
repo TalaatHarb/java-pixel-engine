@@ -18,7 +18,11 @@ import net.talaatharb.gameengine.scene.Entity;
 import net.talaatharb.gameengine.scene.Scene;
 import net.talaatharb.gameengine.scene.Shape;
 
-/** Reads and writes scenes as JSON. Colors are stored as "#rrggbb"; components as {type, enabled, ...properties}. */
+/**
+ * Reads and writes scenes and prefabs as JSON. Colors are stored as "#rrggbb";
+ * components as {type, enabled, ...properties}. A prefab file holds a single
+ * entity object, with its components and children.
+ */
 public final class SceneIO {
 
 	private SceneIO() {
@@ -59,32 +63,59 @@ public final class SceneIO {
 		return scene;
 	}
 
+	public static Entity loadPrefab(Path file) throws IOException {
+		return prefabFromJson(Files.readString(file, StandardCharsets.UTF_8));
+	}
+
+	public static void savePrefab(Entity entity, Path file) throws IOException {
+		Files.writeString(file, prefabToJson(entity), StandardCharsets.UTF_8);
+	}
+
+	public static String prefabToJson(Entity entity) {
+		return JsonOutput.prettyPrint(JsonOutput.toJson(entity(entity))) + System.lineSeparator();
+	}
+
+	public static Entity prefabFromJson(String text) {
+		Object parsed = new JsonSlurper().parseText(text);
+		if (!(parsed instanceof Map)) {
+			throw new IllegalArgumentException("A prefab must be a JSON object");
+		}
+		return entity((Map<?, ?>) parsed);
+	}
+
 	private static List<Map<String, Object>> entities(List<Entity> entities) {
 		List<Map<String, Object>> result = new ArrayList<>();
 		for (Entity entity : entities) {
-			Map<String, Object> json = new LinkedHashMap<>();
-			json.put("name", entity.getName());
-			json.put("shape", entity.getShape().name());
-			json.put("x", entity.getX());
-			json.put("y", entity.getY());
-			json.put("width", entity.getWidth());
-			json.put("height", entity.getHeight());
-			json.put("color", color(entity.getColor()));
-			json.put("visible", entity.isVisible());
-			if (entity.getShape() == Shape.TEXT) {
-				json.put("text", entity.getText());
-				json.put("textScale", entity.getTextScale());
-			}
-			if (entity.getScript() != null) {
-				json.put("script", entity.getScript());
-			}
-			if (!entity.getComponents().isEmpty()) {
-				json.put("components", components(entity));
-			}
-			json.put("children", entities(entity.getChildren()));
-			result.add(json);
+			result.add(entity(entity));
 		}
 		return result;
+	}
+
+	private static Map<String, Object> entity(Entity entity) {
+		Map<String, Object> json = new LinkedHashMap<>();
+		json.put("name", entity.getName());
+		if (!entity.getTag().isEmpty()) {
+			json.put("tag", entity.getTag());
+		}
+		json.put("shape", entity.getShape().name());
+		json.put("x", entity.getX());
+		json.put("y", entity.getY());
+		json.put("width", entity.getWidth());
+		json.put("height", entity.getHeight());
+		json.put("color", color(entity.getColor()));
+		json.put("visible", entity.isVisible());
+		if (entity.getShape() == Shape.TEXT) {
+			json.put("text", entity.getText());
+			json.put("textScale", entity.getTextScale());
+		}
+		if (entity.getScript() != null) {
+			json.put("script", entity.getScript());
+		}
+		if (!entity.getComponents().isEmpty()) {
+			json.put("components", components(entity));
+		}
+		json.put("children", entities(entity.getChildren()));
+		return json;
 	}
 
 	private static List<Map<String, Object>> components(Entity entity) {
@@ -119,6 +150,7 @@ public final class SceneIO {
 	private static Entity entity(Map<?, ?> json) {
 		Entity entity = new Entity();
 		entity.setName(string(json, "name", entity.getName()));
+		entity.setTag(string(json, "tag", ""));
 		entity.setShape(Shape.valueOf(string(json, "shape", Shape.RECTANGLE.name())));
 		entity.setX(number(json, "x", 0).doubleValue());
 		entity.setY(number(json, "y", 0).doubleValue());

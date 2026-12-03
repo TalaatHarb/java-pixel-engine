@@ -6,13 +6,16 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
 import org.codehaus.groovy.control.CompilerConfiguration;
 import org.codehaus.groovy.control.customizers.ImportCustomizer;
+import org.codehaus.groovy.runtime.InvokerHelper;
 
 import groovy.lang.Binding;
-import groovy.lang.GroovyShell;
+import groovy.lang.GroovyClassLoader;
 import groovy.lang.Script;
 import lombok.Getter;
 import lombok.Setter;
@@ -38,11 +41,27 @@ import net.talaatharb.gameengine.logic.Updateable;
  * <p>
  * Errors never propagate into the game loop: a failing hook suspends the
  * script until it is reloaded, and a failed reload keeps the previous version.
+ *
+ * <p>
+ * Compiled classes are shared by scripts with the same name and source, so
+ * many instances of one script (e.g. on spawned bullets) compile only once;
+ * each instance still has its own variables.
  */
 @Slf4j
 public class GameScript implements Updateable, Renderable {
 
 	public static final long DEFAULT_RELOAD_CHECK_INTERVAL = 250_000_000L;
+
+	private static final int COMPILED_CACHE_SIZE = 128;
+
+	private static final Map<String, Class<?>> COMPILED = new LinkedHashMap<>(16, 0.75f, true) {
+		private static final long serialVersionUID = 1L;
+
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<String, Class<?>> eldest) {
+			return size() > COMPILED_CACHE_SIZE;
+		}
+	};
 
 	private static final Set<String> ENGINE_VARIABLES = Set.of("game", "input",
 			"keyboard", "mouse", "width", "height");
@@ -127,8 +146,7 @@ public class GameScript implements Updateable, Renderable {
 	public void load() {
 		try {
 			String text = readSource();
-			Script next = new GroovyShell(classLoader, binding, compilerConfiguration())
-					.parse(text, className());
+			Script next = InvokerHelper.createScript(compile(text), binding);
 			next.run();
 			script = next;
 			suspended = false;
@@ -137,6 +155,22 @@ public class GameScript implements Updateable, Renderable {
 			lastError = e;
 			throw new GameScriptException("Unable to load script " + name, e);
 		}
+	}
+
+	private Class<?> compile(String text) {
+		String className = className();
+		String key = System.identityHashCode(classLoader) + ":" + className + "\n" + text;
+		synchronized (COMPILED) {
+			Class<?> compiled = COMPILED.get(key);
+			if (compiled != null) {
+				return compiled;
+			}
+		}
+		Class<?> compiled = new GroovyClassLoader(classLoader, compilerConfiguration()).parseClass(text, className);
+		synchronized (COMPILED) {
+			COMPILED.put(key, compiled);
+		}
+		return compiled;
 	}
 
 	/** Reloads the script; on failure the previous version keeps running. */

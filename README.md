@@ -3,6 +3,8 @@
 
 A pixel engine made in java, including a sand box project and lots of fun. Inspired by the Java game programming series by TheCherno
 
+Step-by-step guides are in the [docs](docs/README.md) folder, starting with
+[building a multi-scene game](docs/multi-scene-game.md).
 ## Development requirements
 
 - **JDK 17 or newer** (bytecode targets Java 17; CI tests on 17 and 25). Lombok
@@ -62,6 +64,7 @@ The original default sample runs without an argument.
 | `snake` | Arrow keys | Written entirely in Groovy (`sandbox\src\main\resources\scripts\snake.groovy`). Eat food and avoid walls and yourself. |
 | `hybrid` | Arrow keys | A Java game with a Groovy component (`trail.groovy`) that draws a spark trail. |
 | `sprites` | Left/right: move; space: jump | Collect the coins. Shows sprite sheet animation: idle/walk states with mirroring, spinning coins and one-shot sparkles. |
+| `shooter` | Arrow keys: move; space/Z: fire; Enter: restart | Space shooter in plain Java. Everything is spawned from prefab templates (`scene.instantiate`), and a spawn listener attaches a Java behaviour per tag. |
 
 Press R to restart a sample or Escape to close it. Updates receive a fixed
 duration in nanoseconds. `Collision` provides rectangle and circle overlap
@@ -176,7 +179,8 @@ Edit > Undo/Redo (Ctrl+Z/Ctrl+Y) covers scene edits.
 
 Entity scripts can use the variables described above plus `entity` (the owning
 entity) and `scene` (the running scene copy), and may define `start()`,
-`update(dt)` and `render(r)`:
+`update(dt)`, `render(r)`, `onTriggerEnter(other)`, `onTriggerExit(other)` and
+`onDestroy()`:
 
 ```groovy
 void start() { label = scene.find('Score') }
@@ -187,6 +191,14 @@ void update(dt) {
 ```
 
 Calling `game.stop()` from a script ends play mode.
+
+Scripts switch scenes with `scene.load('scenes/level2.scene.json')` (a path
+relative to the project) and restart the current one with `scene.reload()`.
+The switch happens after the current frame: a fresh copy of the scene is loaded
+and its scripts start, while `scene.state` carries over (score, lives, ...).
+The sample project's **Coin Quest** (open `scenes/quest_title.scene.json` and
+press Play) is a title screen, two levels and an end screen; the
+[multi-scene guide](docs/multi-scene-game.md) builds it step by step.
 
 ### Components
 
@@ -219,6 +231,41 @@ creates a sprite entity, and Assets > **Assign to Selection** puts a selected
 image on the entity's `SpriteRenderer` (or a script on it). Custom components extend
 `Component` and are registered with `ComponentTypes.register("Name", Name::new)`
 so they can be saved and added in the editor.
+
+### Prefabs
+
+A prefab is a reusable entity (with its children, components and scripts)
+stored as `prefabs\<name>.prefab.json`. In the editor, select an entity and use
+Hierarchy > Edit > **Save as Prefab…**. In Assets, double-click a prefab to
+edit it on its own, or use **Add to Scene** to place an (unlinked) copy.
+
+Scripts create and remove entities at runtime. Spawned entities get their
+scripts attached and `start()` called immediately:
+
+```groovy
+// ship.groovy
+void update(dt) {
+    if (keyboard.isKeyPressed(VK_SPACE)) scene.instantiate('prefabs/bullet.prefab.json', entity.x, entity.y - 8)
+}
+// bullet.groovy
+void update(dt) { entity.y -= 220 * dt; if (entity.y < -16) entity.destroy() }
+void onTriggerEnter(other) {
+    if (other.tag == 'enemy') { other.destroy(); entity.destroy(); scene.state.score = (scene.state.score ?: 0) + 10 }
+}
+void onDestroy() { /* called once when the entity is destroyed */ }
+```
+
+- Each entity has a **Tag** (Inspector) to identify kinds of objects:
+  `other.tag`, `scene.tagged('enemy')`, `scene.findTagged('player')`.
+- `entity.destroy()` (or `scene.destroy(e)`) stops the entity at once and
+  removes it at the end of the frame.
+- `scene.state` is a map shared by all scripts during play (score, lives…).
+
+Open `scenes\shooter.scene.json` in the sample project for a complete space
+shooter (bullets, enemies, enemy bullets and explosions are prefabs). The
+sandbox `shooter` sample is the same game in plain Java: its prefabs are
+template entities passed to `scene.setPrefabs(...)`. Built
+games package the `prefabs` folder as resources.
 
 ### Projects and release builds
 

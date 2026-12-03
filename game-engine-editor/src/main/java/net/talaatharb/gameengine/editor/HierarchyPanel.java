@@ -16,6 +16,7 @@ import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JToolBar;
@@ -129,11 +130,34 @@ public class HierarchyPanel extends DockPanel implements EditorContext.Listener 
 	private void fillEditMenu(JPopupMenu menu) {
 		menuItem(menu, "Duplicate", context::duplicateSelection);
 		menuItem(menu, "Delete", context::deleteSelection);
+		menuItem(menu, "Save as Prefab\u2026", this::saveAsPrefab);
 		menu.addSeparator();
 		menuItem(menu, "Move Up", () -> context.moveSelection(-1));
 		menuItem(menu, "Move Down", () -> context.moveSelection(1));
 		menuItem(menu, "Make Child of Previous", context::indentSelection);
 		menuItem(menu, "Move Out of Parent", context::outdentSelection);
+	}
+
+	private void saveAsPrefab() {
+		Entity entity = context.getSelection();
+		if (entity == null) {
+			return;
+		}
+		String suggestion = entity.getName().replaceAll("[^A-Za-z0-9_]", "_").toLowerCase();
+		String name = JOptionPane.showInputDialog(this, "Prefab name (letters, digits, _)", suggestion);
+		if (name == null || name.isBlank()) {
+			return;
+		}
+		try {
+			if (java.nio.file.Files.exists(context.getProject().prefabFile(name.trim()))
+					&& JOptionPane.showConfirmDialog(this, "Replace the existing prefab " + name.trim() + "?",
+							"Save as Prefab", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+				return;
+			}
+			context.saveSelectionAsPrefab(name.trim());
+		} catch (java.io.IOException e) {
+			JOptionPane.showMessageDialog(this, e.getMessage(), "Save as Prefab", JOptionPane.ERROR_MESSAGE);
+		}
 	}
 
 	private static void menuItem(JPopupMenu menu, String text, Runnable action) {

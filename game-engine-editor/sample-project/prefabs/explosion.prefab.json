@@ -1,0 +1,36 @@
+{
+    "name": "Explosion",
+    "tag": "effect",
+    "shape": "NONE",
+    "x": 0.0,
+    "y": 0.0,
+    "width": 16,
+    "height": 16,
+    "color": "#ffffff",
+    "visible": true,
+    "script": "scripts/explosion.groovy",
+    "components": [
+        {
+            "type": "SpriteRenderer",
+            "enabled": true,
+            "image": "sprites/shooter.png",
+            "cellWidth": 16,
+            "cellHeight": 16,
+            "frame": 6,
+            "offsetX": 0,
+            "offsetY": 0,
+            "flipX": false,
+            "flipY": false,
+            "scale": 1
+        },
+        {
+            "type": "SpriteAnimator",
+            "enabled": true,
+            "clips": "boom: 6-8 @10 once",
+            "initial": "boom",
+            "speed": 1.0,
+            "autoplay": true
+        }
+    ],
+    "children": []
+}
