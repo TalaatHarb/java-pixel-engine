@@ -27,15 +27,84 @@
                     "textScale": 1,
                     "children": []
                 }
+            ],
+            "components": [
+                {
+                    "type": "BoxCollider",
+                    "enabled": true,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "width": 0,
+                    "height": 0,
+                    "trigger": false
+                }
             ]
         },
         {
-            "name": "Player",
-            "shape": "RECTANGLE",
-            "x": 60.0,
-            "y": 120.0,
+            "name": "Crate",
+            "shape": "NONE",
+            "x": 250.0,
+            "y": 30.0,
             "width": 12,
             "height": 12,
+            "color": "#ffffff",
+            "visible": true,
+            "components": [
+                {
+                    "type": "ShapeRenderer",
+                    "enabled": true,
+                    "shape": "RECTANGLE",
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "width": 12,
+                    "height": 12,
+                    "color": "#a0703c"
+                },
+                {
+                    "type": "ShapeRenderer",
+                    "enabled": true,
+                    "shape": "RECTANGLE",
+                    "offsetX": 2,
+                    "offsetY": 2,
+                    "width": 8,
+                    "height": 8,
+                    "color": "#c8955a"
+                },
+                {
+                    "type": "TextRenderer",
+                    "enabled": true,
+                    "text": "CRATE",
+                    "offsetX": -8,
+                    "offsetY": -10,
+                    "color": "#9fb0c0",
+                    "scale": 1
+                },
+                {
+                    "type": "BoxCollider",
+                    "enabled": true,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "width": 12,
+                    "height": 12,
+                    "trigger": false
+                },
+                {
+                    "type": "RigidBody",
+                    "enabled": true,
+                    "velocityX": 0.0,
+                    "velocityY": 0.0,
+                    "gravity": 300.0
+                }
+            ],
+            "children": []
+        },
+        {
+            "name": "Player",
+            "shape": "NONE",
+            "x": 60.0,
+            "y": 118.0,
+            "width": 16,
+            "height": 16,
             "color": "#4fd18b",
             "visible": true,
             "script": "scripts/player.groovy",
@@ -43,8 +112,8 @@
                 {
                     "name": "Orbiter",
                     "shape": "CIRCLE",
-                    "x": 17.0,
-                    "y": 3.0,
+                    "x": 21.0,
+                    "y": 5.0,
                     "width": 6,
                     "height": 6,
                     "color": "#7fc8ff",
@@ -52,19 +121,83 @@
                     "script": "scripts/orbit.groovy",
                     "children": []
                 }
+            ],
+            "components": [
+                {
+                    "type": "SpriteRenderer",
+                    "enabled": true,
+                    "image": "sprites/hero.png",
+                    "cellWidth": 16,
+                    "cellHeight": 16,
+                    "frame": 0,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "flipX": false,
+                    "flipY": false,
+                    "scale": 1
+                },
+                {
+                    "type": "SpriteAnimator",
+                    "enabled": true,
+                    "clips": "idle: 0-1 @2\nwalk: 4-7 @10",
+                    "initial": "idle",
+                    "speed": 1.0,
+                    "autoplay": true
+                },
+                {
+                    "type": "BoxCollider",
+                    "enabled": true,
+                    "offsetX": 3,
+                    "offsetY": 1,
+                    "width": 10,
+                    "height": 15,
+                    "trigger": false
+                }
             ]
         },
         {
             "name": "Coin",
-            "shape": "CIRCLE",
+            "shape": "NONE",
             "x": 200.0,
             "y": 90.0,
-            "width": 10,
-            "height": 10,
+            "width": 16,
+            "height": 16,
             "color": "#f2c14e",
             "visible": true,
             "script": "scripts/coin.groovy",
-            "children": []
+            "children": [],
+            "components": [
+                {
+                    "type": "SpriteRenderer",
+                    "enabled": true,
+                    "image": "sprites/hero.png",
+                    "cellWidth": 16,
+                    "cellHeight": 16,
+                    "frame": 8,
+                    "offsetX": 0,
+                    "offsetY": 0,
+                    "flipX": false,
+                    "flipY": false,
+                    "scale": 1
+                },
+                {
+                    "type": "SpriteAnimator",
+                    "enabled": true,
+                    "clips": "spin: 8-10 @8 pingpong",
+                    "initial": "spin",
+                    "speed": 1.0,
+                    "autoplay": true
+                },
+                {
+                    "type": "BoxCollider",
+                    "enabled": true,
+                    "offsetX": 3,
+                    "offsetY": 3,
+                    "width": 10,
+                    "height": 10,
+                    "trigger": true
+                }
+            ]
         },
         {
             "name": "Score",

@@ -7,8 +7,11 @@ import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
+import net.talaatharb.gameengine.graphics.Animator;
 import net.talaatharb.gameengine.graphics.Renderer;
+import net.talaatharb.gameengine.graphics.Sprite;
 import net.talaatharb.gameengine.physics.Collision;
+import net.talaatharb.gameengine.physics.Motion.Rect;
 
 /**
  * A node in a scene. Positions are relative to the parent; a hidden entity
@@ -29,6 +32,15 @@ public class Entity {
 	private boolean visible = true;
 	/** Project-relative path of the entity's script, or null. */
 	private String script;
+	/**
+	 * Image drawn instead of the shape when no animator frame is available.
+	 * Sprites are runtime state and are not saved with scenes.
+	 */
+	private Sprite sprite;
+	/** Advanced on update; its current frame is drawn instead of the shape. */
+	private Animator animator;
+	private boolean flipX;
+	private boolean flipY;
 
 	@Setter(AccessLevel.NONE)
 	private Entity parent;
@@ -40,6 +52,15 @@ public class Entity {
 	@Getter(AccessLevel.NONE)
 	@Setter(AccessLevel.NONE)
 	private final List<Behaviour> behaviours = new ArrayList<>();
+
+	@Getter(AccessLevel.NONE)
+	@Setter(AccessLevel.NONE)
+	private final List<Component> components = new ArrayList<>();
+
+	/** Set on a scene's root entity only. */
+	@Getter(AccessLevel.NONE)
+	@Setter(AccessLevel.NONE)
+	Scene owner;
 
 	public Entity() {
 	}
@@ -95,6 +116,74 @@ public class Entity {
 		behaviours.clear();
 	}
 
+	// ---- components ----------------------------------------------------------
+
+	public List<Component> getComponents() {
+		return Collections.unmodifiableList(components);
+	}
+
+	public <T extends Component> T addComponent(T component) {
+		return addComponent(components.size(), component);
+	}
+
+	/** Inserts a component at index; a component belongs to one entity at a time. */
+	public <T extends Component> T addComponent(int index, T component) {
+		Entity current = component.getEntity();
+		if (current != null && current != this) {
+			throw new IllegalArgumentException(component + " already belongs to " + current);
+		}
+		components.remove(component);
+		components.add(Math.max(0, Math.min(index, components.size())), component);
+		component.setEntity(this);
+		return component;
+	}
+
+	/** Creates and adds a registered component type, e.g. {@code addComponent("BoxCollider")}. */
+	public Component addComponent(String type) {
+		return addComponent(ComponentTypes.create(type));
+	}
+
+	public boolean removeComponent(Component component) {
+		boolean removed = components.remove(component);
+		if (removed) {
+			component.setEntity(null);
+		}
+		return removed;
+	}
+
+	/** The first component of the given class (or a subclass), or null. */
+	public <T extends Component> T getComponent(Class<T> type) {
+		for (Component component : components) {
+			if (type.isInstance(component)) {
+				return type.cast(component);
+			}
+		}
+		return null;
+	}
+
+	public <T extends Component> List<T> getComponents(Class<T> type) {
+		List<T> result = new ArrayList<>();
+		for (Component component : components) {
+			if (type.isInstance(component)) {
+				result.add(type.cast(component));
+			}
+		}
+		return result;
+	}
+
+	public boolean hasComponent(Class<? extends Component> type) {
+		return getComponent(type) != null;
+	}
+
+	/** The scene containing this entity, or null when it is not attached to one. */
+	public Scene getScene() {
+		Entity top = this;
+		while (top.parent != null) {
+			top = top.parent;
+		}
+		return top.owner;
+	}
+
 	public double worldX() {
 		return parent == null ? x : parent.worldX() + x;
 	}
@@ -115,14 +204,70 @@ public class Entity {
 		return lines == 0 ? 0 : (lines * 8 - 1) * textScale;
 	}
 
+	/**
+	 * Bounds of everything this entity draws, relative to its position: the
+	 * shape (or sprite for NONE) united with enabled component bounds. An empty
+	 * entity falls back to its width and height; null when nothing has area.
+	 */
+	public Rect localBounds() {
+		double minX = Double.POSITIVE_INFINITY, minY = Double.POSITIVE_INFINITY;
+		double maxX = Double.NEGATIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY;
+		List<Rect> parts = new ArrayList<>();
+		if (shape != Shape.NONE) {
+			addRect(parts, 0, 0, boundsWidth(), boundsHeight());
+		} else {
+			Sprite image = displayedSprite();
+			if (image != null) {
+				addRect(parts, 0, 0, image.getWidth(), image.getHeight());
+			}
+		}
+		for (Component component : components) {
+			if (component.isEnabled()) {
+				Rect bounds = component.bounds();
+				if (bounds != null) {
+					parts.add(bounds);
+				}
+			}
+		}
+		if (parts.isEmpty()) {
+			if (shape == Shape.NONE) {
+				addRect(parts, 0, 0, width, height);
+			}
+			if (parts.isEmpty()) {
+				return null;
+			}
+		}
+		for (Rect r : parts) {
+			minX = Math.min(minX, r.x());
+			minY = Math.min(minY, r.y());
+			maxX = Math.max(maxX, r.x() + r.width());
+			maxY = Math.max(maxY, r.y() + r.height());
+		}
+		return new Rect(minX, minY, maxX - minX, maxY - minY);
+	}
+
+	private static void addRect(List<Rect> parts, double x, double y, double w, double h) {
+		if (w > 0 && h > 0) {
+			parts.add(new Rect(x, y, w, h));
+		}
+	}
+
+	/** {@link #localBounds()} in world coordinates, or null. */
+	public Rect worldBounds() {
+		Rect local = localBounds();
+		return local == null ? null
+				: new Rect(worldX() + local.x(), worldY() + local.y(), local.width(), local.height());
+	}
+
 	public boolean contains(double px, double py) {
-		double wx = worldX(), wy = worldY();
-		return px >= wx && py >= wy && px < wx + boundsWidth() && py < wy + boundsHeight();
+		Rect r = worldBounds();
+		return r != null && px >= r.x() && py >= r.y() && px < r.x() + r.width() && py < r.y() + r.height();
 	}
 
 	public boolean overlaps(Entity other) {
-		return Collision.rectangles(worldX(), worldY(), boundsWidth(), boundsHeight(),
-				other.worldX(), other.worldY(), other.boundsWidth(), other.boundsHeight());
+		Rect a = worldBounds(), b = other.worldBounds();
+		return a != null && b != null
+				&& Collision.rectangles(a.x(), a.y(), a.width(), a.height(), b.x(), b.y(), b.width(), b.height());
 	}
 
 	public boolean isVisibleInHierarchy() {
@@ -164,11 +309,46 @@ public class Entity {
 
 	public void start() {
 		new ArrayList<>(behaviours).forEach(Behaviour::start);
+		new ArrayList<>(components).forEach(Behaviour::start);
 		new ArrayList<>(children).forEach(Entity::start);
 	}
 
+	/** Notifies behaviours and enabled components that a trigger overlap began. */
+	public void triggerEnter(Entity other) {
+		new ArrayList<>(behaviours).forEach(b -> b.onTriggerEnter(other));
+		for (Component component : new ArrayList<>(components)) {
+			if (component.isEnabled()) {
+				component.onTriggerEnter(other);
+			}
+		}
+	}
+
+	/** Notifies behaviours and enabled components that a trigger overlap ended. */
+	public void triggerExit(Entity other) {
+		new ArrayList<>(behaviours).forEach(b -> b.onTriggerExit(other));
+		for (Component component : new ArrayList<>(components)) {
+			if (component.isEnabled()) {
+				component.onTriggerExit(other);
+			}
+		}
+	}
+
+	/** The animator's current frame, else the sprite, else null when the shape is drawn. */
+	public Sprite displayedSprite() {
+		Sprite frame = animator == null ? null : animator.getFrame();
+		return frame != null ? frame : sprite;
+	}
+
 	public void update(long delta) {
+		if (animator != null) {
+			animator.update(delta);
+		}
 		new ArrayList<>(behaviours).forEach(b -> b.update(delta));
+		for (Component component : new ArrayList<>(components)) {
+			if (component.isEnabled() && component.getEntity() == this) {
+				component.update(delta);
+			}
+		}
 		new ArrayList<>(children).forEach(c -> c.update(delta));
 	}
 
@@ -178,7 +358,10 @@ public class Entity {
 		}
 		int wx = (int) Math.floor(worldX());
 		int wy = (int) Math.floor(worldY());
-		switch (shape) {
+		Sprite image = displayedSprite();
+		if (image != null) {
+			renderer.sprite(image, wx, wy, flipX, flipY);
+		} else switch (shape) {
 		case CIRCLE:
 			int radius = Math.min(width, height) / 2;
 			renderer.fillCircle(wx + width / 2, wy + height / 2, radius, color);
@@ -186,8 +369,15 @@ public class Entity {
 		case TEXT:
 			renderer.text(text, wx, wy, color, textScale);
 			break;
+		case NONE:
+			break;
 		default:
 			renderer.fillRec(wx, wy, width, height, color);
+		}
+		for (Component component : new ArrayList<>(components)) {
+			if (component.isEnabled()) {
+				component.render(renderer);
+			}
 		}
 		for (Behaviour behaviour : new ArrayList<>(behaviours)) {
 			behaviour.render(renderer);
@@ -197,7 +387,7 @@ public class Entity {
 		}
 	}
 
-	/** A deep copy of this entity and its children, without parent or behaviours. */
+	/** A deep copy of this entity, its components and children, without parent or behaviours. */
 	public Entity copy() {
 		Entity copy = new Entity(name, shape);
 		copy.x = x;
@@ -209,6 +399,13 @@ public class Entity {
 		copy.textScale = textScale;
 		copy.visible = visible;
 		copy.script = script;
+		copy.sprite = sprite;
+		copy.animator = animator == null ? null : animator.copy();
+		copy.flipX = flipX;
+		copy.flipY = flipY;
+		for (Component component : components) {
+			copy.addComponent(component.copy());
+		}
 		for (Entity child : children) {
 			copy.addChild(child.copy());
 		}

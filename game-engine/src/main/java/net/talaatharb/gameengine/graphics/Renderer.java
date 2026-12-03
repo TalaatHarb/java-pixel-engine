@@ -119,24 +119,51 @@ public abstract class Renderer {
 		text(text, centerX - textWidth(text, scale) / 2, y, color, scale);
 	}
 
-	public void sprite(final Sprite sprite, final int i, final int j) {
+	/** Draws a sprite with its top-left corner at x, y. */
+	public void sprite(final Sprite sprite, final int x, final int y) {
+		sprite(sprite, x, y, 1, false, false);
+	}
+
+	public void sprite(final Sprite sprite, final int x, final int y, final boolean flipX,
+			final boolean flipY) {
+		sprite(sprite, x, y, 1, flipX, flipY);
+	}
+
+	/**
+	 * Draws a sprite scaled by a whole factor, optionally mirrored. Transparent
+	 * pixels (alpha 0) are skipped and translucent pixels are blended.
+	 */
+	public void sprite(final Sprite sprite, final int x, final int y, final int scale,
+			final boolean flipX, final boolean flipY) {
+		if (scale <= 0) throw new IllegalArgumentException("scale must be positive");
 		final int w = sprite.getWidth();
 		final int h = sprite.getHeight();
 		final int[] spritePixels = sprite.getPixels();
-
-		for (int y = 0; y < h; y++) {
-			final int yWorld = j + y;
-			if (yWorld >= this.height || yWorld < 0)
-				continue;
-			final int yShiftSprite = y * w;
-			final int yShift = yWorld * width;
-			for (int x = 0; x < w; x++) {
-				final int xWorld = i + x;
-				if (xWorld >= this.width || xWorld < 0)
-					continue;
-				pixels[xWorld + yShift] = spritePixels[x + yShiftSprite];
+		final int startY = Math.max(0, y), endY = Math.min(this.height, y + h * scale);
+		final int startX = Math.max(0, x), endX = Math.min(this.width, x + w * scale);
+		for (int targetY = startY; targetY < endY; targetY++) {
+			int sourceY = (targetY - y) / scale;
+			if (flipY) sourceY = h - 1 - sourceY;
+			final int sourceShift = sourceY * w;
+			final int targetShift = targetY * this.width;
+			for (int targetX = startX; targetX < endX; targetX++) {
+				int sourceX = (targetX - x) / scale;
+				if (flipX) sourceX = w - 1 - sourceX;
+				final int argb = spritePixels[sourceX + sourceShift];
+				final int alpha = argb >>> 24;
+				if (alpha == 0) continue;
+				final int index = targetX + targetShift;
+				pixels[index] = alpha == 0xff ? argb & 0xffffff : blend(pixels[index], argb, alpha);
 			}
 		}
+	}
+
+	private static int blend(final int background, final int argb, final int alpha) {
+		final int inverse = 0xff - alpha;
+		final int r = (((argb >> 16) & 0xff) * alpha + ((background >> 16) & 0xff) * inverse) / 0xff;
+		final int g = (((argb >> 8) & 0xff) * alpha + ((background >> 8) & 0xff) * inverse) / 0xff;
+		final int b = ((argb & 0xff) * alpha + (background & 0xff) * inverse) / 0xff;
+		return (r << 16) | (g << 8) | b;
 	}
 
 }

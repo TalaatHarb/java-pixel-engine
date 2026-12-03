@@ -98,6 +98,11 @@ public class GameBuilder {
 				StandardCharsets.UTF_8);
 		copyTree(project.getScenesDir(), resources.resolve("scenes"));
 		copyTree(project.getScriptsDir(), resources.resolve("scripts"));
+		for (String image : project.images()) {
+			Path target = resources.resolve(image);
+			Files.createDirectories(target.getParent());
+			Files.copy(project.resolve(image), target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+		}
 
 		Properties game = new Properties();
 		game.setProperty("title", settings.getTitle());

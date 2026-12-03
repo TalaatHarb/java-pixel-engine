@@ -17,6 +17,8 @@ import net.talaatharb.gameengine.input.Mouse;
 import net.talaatharb.gameengine.scene.Entity;
 import net.talaatharb.gameengine.scene.Scene;
 import net.talaatharb.gameengine.scene.Shape;
+import net.talaatharb.gameengine.scene.components.SpriteAnimator;
+import net.talaatharb.gameengine.scene.components.SpriteRenderer;
 import net.talaatharb.gameengine.scripting.SceneIO;
 import net.talaatharb.gameengine.scripting.ScenePlayer;
 
@@ -92,6 +94,7 @@ class EditorTests {
 	void sampleProjectPlays() throws IOException {
 		Project project = new Project(Path.of("sample-project"));
 		Scene scene = SceneIO.load(project.defaultScene());
+		scene.setAssets(EditorContext.projectAssets(project));
 		TestKeyboard keys = new TestKeyboard();
 		Game game = new Game(scene.getHeight(), scene.getWidth(), "test") {
 			{
@@ -141,6 +144,10 @@ class EditorTests {
 				() -> b.getScript().getName() + ": " + b.getScript().getLastError()));
 		assertTrue(running.getX() > scene.find("Player").getX());
 		assertEquals("SCORE 1", player.getScene().find("Score").getText());
+		assertEquals("walk", running.getComponent(SpriteAnimator.class).getCurrent());
+		assertNotNull(running.getComponent(SpriteRenderer.class).getSprite(), "sprite sheet loads from the project");
+		Entity crate = player.getScene().find("Crate");
+		assertTrue(crate.getY() > scene.find("Crate").getY(), "rigid body falls");
 
 		keys.press(Keyboard.VK_ESCAPE);
 		player.update(STEP);
@@ -171,6 +178,11 @@ class EditorTests {
 	@Test
 	void buildGeneratesCompilableMavenProject() throws IOException {
 		Project project = Project.create(dir.resolve("game"));
+		Files.createDirectories(project.resolve("art"));
+		Files.write(project.resolve("art/hero.png"), new byte[] { 1, 2, 3 });
+		Files.createDirectories(project.resolve("build"));
+		Files.write(project.resolve("build/stale.png"), new byte[] { 1 });
+		assertEquals(java.util.List.of("art/hero.png"), project.images());
 		BuildSettings settings = BuildSettings.load(project);
 		settings.setTitle("Coin: Rush!");
 		GameBuilder builder = new GameBuilder(project, settings, message -> { });
@@ -185,6 +197,7 @@ class EditorTests {
 		assertTrue(pom.contains("<argument>app-image</argument>"));
 		Path resources = maven.resolve("src/main/resources");
 		assertTrue(Files.isRegularFile(resources.resolve("scripts/player.groovy")));
+		assertTrue(Files.isRegularFile(resources.resolve("art/hero.png")), "images are packaged");
 		java.util.Properties game = new java.util.Properties();
 		try (java.io.Reader reader = Files.newBufferedReader(resources.resolve("game.properties"))) {
 			game.load(reader);

@@ -9,6 +9,7 @@ import java.util.Properties;
 import javax.swing.SwingUtilities;
 
 import net.talaatharb.gameengine.SwingGame;
+import net.talaatharb.gameengine.graphics.AssetManager;
 import net.talaatharb.gameengine.graphics.Renderer;
 import net.talaatharb.gameengine.scene.Scene;
 import net.talaatharb.gameengine.scripting.GameScript;
@@ -28,6 +29,7 @@ public class GameMain extends SwingGame {
 	@Override
 	public void setup() {
 		super.setup();
+		scene.setAssets(AssetManager.resources(spriteSheetLoader));
 		player = new ScenePlayer(scene, this, GameScript::fromResource);
 		player.start();
 	}

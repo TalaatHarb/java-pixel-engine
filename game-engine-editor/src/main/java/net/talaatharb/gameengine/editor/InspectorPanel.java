@@ -59,6 +59,7 @@ public class InspectorPanel extends DockPanel implements EditorContext.Listener 
 	private final JSpinner textScale = intSpinner(1, 16);
 	private final JCheckBox visible = new JCheckBox("Visible");
 	private final JComboBox<String> script = new JComboBox<>();
+	private final ComponentsPanel components;
 
 	private final JTextField sceneName = new JTextField();
 	private final JSpinner sceneWidth = intSpinner(1, 4096);
@@ -73,6 +74,7 @@ public class InspectorPanel extends DockPanel implements EditorContext.Listener 
 	public InspectorPanel(EditorContext context) {
 		super("inspector", "Inspector");
 		this.context = context;
+		this.components = new ComponentsPanel(context, this::apply);
 
 		header.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
 		header.setFont(header.getFont().deriveFont(java.awt.Font.BOLD));
@@ -120,6 +122,7 @@ public class InspectorPanel extends DockPanel implements EditorContext.Listener 
 		script.setPrototypeDisplayValue("scripts/player.groovy");
 		form.row("Script", script);
 		form.row("", scriptButtons);
+		form.wide(components);
 
 		onText(name, () -> apply("name", e -> e.setName(name.getText())));
 		onNumber(x, "x", e -> e.setX(((Number) x.getValue()).doubleValue()));
@@ -277,6 +280,7 @@ public class InspectorPanel extends DockPanel implements EditorContext.Listener 
 	@Override
 	public void filesChanged() {
 		refresh();
+		components.reload(context.getSelection());
 	}
 
 	private void refresh() {
@@ -304,6 +308,7 @@ public class InspectorPanel extends DockPanel implements EditorContext.Listener 
 				textScale.setValue(Math.max(1, entity.getTextScale()));
 				visible.setSelected(entity.isVisible());
 				refreshScripts(entity.getScript());
+				components.show(entity);
 				updateEnabledFields();
 				cards.show(content, "entity");
 			}
@@ -329,9 +334,11 @@ public class InspectorPanel extends DockPanel implements EditorContext.Listener 
 
 	private void updateEnabledFields() {
 		boolean isText = shape.getSelectedItem() == Shape.TEXT;
+		boolean drawsShape = shape.getSelectedItem() != Shape.NONE;
 		boolean editable = !context.isPlaying();
 		text.setEnabled(editable && isText);
 		textScale.setEnabled(editable && isText);
+		color.setEnabled(editable && drawsShape);
 		width.setEnabled(editable && !isText);
 		height.setEnabled(editable && !isText);
 	}
@@ -342,7 +349,7 @@ public class InspectorPanel extends DockPanel implements EditorContext.Listener 
 		}
 	}
 
-	private static void setEnabledDeep(Container container, boolean enabled) {
+	static void setEnabledDeep(Container container, boolean enabled) {
 		for (Component component : container.getComponents()) {
 			component.setEnabled(enabled);
 			if (component instanceof Container) {
@@ -426,9 +433,20 @@ public class InspectorPanel extends DockPanel implements EditorContext.Listener 
 			c.insets = new Insets(3, 0, 3, 0);
 			panel.add(field, c);
 		}
+
+		/** A row spanning both columns. */
+		void wide(JComponent field) {
+			GridBagConstraints c = new GridBagConstraints();
+			c.gridy = row++;
+			c.gridwidth = 2;
+			c.weightx = 1;
+			c.fill = GridBagConstraints.HORIZONTAL;
+			c.insets = new Insets(3, 0, 3, 0);
+			panel.add(field, c);
+		}
 	}
 
-	private static final class ColorButton extends JButton {
+	static final class ColorButton extends JButton {
 		private static final long serialVersionUID = 1L;
 		private int rgb;
 

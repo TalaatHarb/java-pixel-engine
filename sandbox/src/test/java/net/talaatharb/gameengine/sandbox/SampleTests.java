@@ -222,6 +222,44 @@ class SampleTests {
 				|| hasColor(renderer, px - 40, 50, px + 10, 120, 0xf78c6b));
 	}
 
+	@Test
+	void spriteDemoAnimatesHeroAndCollectsCoinsWithSparkles() {
+		Keys keys = new Keys();
+		SpriteDemo game = new SpriteDemo() {{
+			input = new TestInput(keys);
+			spriteSheetLoader = new net.talaatharb.gameengine.graphics.AWTSpriteSheetLoader();
+			reset();
+		}};
+		assertEquals("idle", game.hero().getAnimator().getCurrentName());
+		keys.down(Keyboard.VK_RIGHT);
+		for (int i = 0; i < 30; i++) game.update(STEP);
+		keys.up(Keyboard.VK_RIGHT);
+		assertEquals("walk", game.hero().getAnimator().getCurrentName());
+		assertFalse(game.hero().isFlipX());
+		assertEquals(1, game.collected());
+		assertNotNull(game.scene().find("Sparkle"));
+		assertNull(game.scene().find("Coin 1"));
+
+		for (int i = 0; i < 30; i++) game.update(STEP);
+		assertEquals("idle", game.hero().getAnimator().getCurrentName());
+		assertNull(game.scene().find("Sparkle"), "one-shot sparkle removes itself when finished");
+		keys.down(Keyboard.VK_LEFT);
+		game.update(STEP);
+		assertTrue(game.hero().isFlipX());
+
+		TestRenderer renderer = new TestRenderer(256, 144);
+		game.render(renderer);
+		int heroX = (int) game.hero().getX(), heroY = (int) game.hero().getY();
+		assertTrue(hasColor(renderer, heroX, heroY, heroX + 16, heroY + 16, 0x3e7cb1), "hero shirt drawn");
+		assertTrue(hasColor(renderer, 64, 104, 80, 120, 0xf6c945), "coin drawn");
+		assertEquals(0x1d2b45, renderer.pixel(heroX, heroY), "sprite transparency shows the background");
+
+		keys.tap(Keyboard.VK_R);
+		game.update(STEP);
+		assertEquals(0, game.collected());
+		assertNotNull(game.scene().find("Coin 1"));
+	}
+
 	private static boolean hasColor(TestRenderer renderer, int x0, int y0, int x1, int y1, int color) {
 		for (int y = y0; y < y1; y++)
 			for (int x = x0; x < x1; x++)

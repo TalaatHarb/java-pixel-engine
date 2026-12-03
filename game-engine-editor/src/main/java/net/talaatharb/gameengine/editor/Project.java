@@ -72,6 +72,23 @@ public class Project {
 				.collect(Collectors.toList());
 	}
 
+	/** Image files anywhere in the project except hidden folders and build output, as relative paths. */
+	public List<String> images() throws IOException {
+		try (Stream<Path> files = Files.walk(root)) {
+			return files.filter(Files::isRegularFile).filter(Project::isImage)
+					.map(this::relativize)
+					.filter(rel -> !rel.startsWith("build/")
+							&& java.util.Arrays.stream(rel.split("/")).noneMatch(p -> p.startsWith(".")))
+					.sorted().collect(Collectors.toList());
+		}
+	}
+
+	public static boolean isImage(Path file) {
+		String name = file.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+		return name.endsWith(".png") || name.endsWith(".gif") || name.endsWith(".bmp")
+				|| name.endsWith(".jpg") || name.endsWith(".jpeg");
+	}
+
 	private static List<Path> list(Path dir, String suffix) throws IOException {
 		try (Stream<Path> files = Files.list(dir)) {
 			return files.filter(f -> f.getFileName().toString().endsWith(suffix)).sorted()

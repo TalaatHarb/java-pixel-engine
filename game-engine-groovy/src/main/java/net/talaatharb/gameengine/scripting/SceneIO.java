@@ -11,11 +11,14 @@ import java.util.Map;
 
 import groovy.json.JsonOutput;
 import groovy.json.JsonSlurper;
+import net.talaatharb.gameengine.scene.Component;
+import net.talaatharb.gameengine.scene.ComponentProperty;
+import net.talaatharb.gameengine.scene.ComponentTypes;
 import net.talaatharb.gameengine.scene.Entity;
 import net.talaatharb.gameengine.scene.Scene;
 import net.talaatharb.gameengine.scene.Shape;
 
-/** Reads and writes scenes as JSON. Colors are stored as "#rrggbb". */
+/** Reads and writes scenes as JSON. Colors are stored as "#rrggbb"; components as {type, enabled, ...properties}. */
 public final class SceneIO {
 
 	private SceneIO() {
@@ -75,10 +78,42 @@ public final class SceneIO {
 			if (entity.getScript() != null) {
 				json.put("script", entity.getScript());
 			}
+			if (!entity.getComponents().isEmpty()) {
+				json.put("components", components(entity));
+			}
 			json.put("children", entities(entity.getChildren()));
 			result.add(json);
 		}
 		return result;
+	}
+
+	private static List<Map<String, Object>> components(Entity entity) {
+		List<Map<String, Object>> result = new ArrayList<>();
+		for (Component component : entity.getComponents()) {
+			Map<String, Object> json = new LinkedHashMap<>();
+			json.put("type", component.getType());
+			json.put("enabled", component.isEnabled());
+			for (ComponentProperty property : component.properties()) {
+				json.put(property.getName(), property.toJsonValue());
+			}
+			result.add(json);
+		}
+		return result;
+	}
+
+	private static Component component(Map<?, ?> json) {
+		String type = string(json, "type", null);
+		if (type == null || !ComponentTypes.exists(type)) {
+			throw new IllegalArgumentException("Unknown component type: " + type);
+		}
+		Component component = ComponentTypes.create(type);
+		component.setEnabled(!Boolean.FALSE.equals(json.get("enabled")));
+		for (ComponentProperty property : component.properties()) {
+			if (json.containsKey(property.getName())) {
+				property.set(json.get(property.getName()));
+			}
+		}
+		return component;
 	}
 
 	private static Entity entity(Map<?, ?> json) {
@@ -94,6 +129,9 @@ public final class SceneIO {
 		entity.setText(string(json, "text", ""));
 		entity.setTextScale(number(json, "textScale", 1).intValue());
 		entity.setScript(string(json, "script", null));
+		for (Object component : list(json, "components")) {
+			entity.addComponent(component((Map<?, ?>) component));
+		}
 		for (Object child : list(json, "children")) {
 			entity.addChild(entity((Map<?, ?>) child));
 		}

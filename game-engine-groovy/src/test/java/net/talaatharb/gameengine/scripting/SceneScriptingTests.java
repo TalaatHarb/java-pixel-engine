@@ -9,6 +9,11 @@ import net.talaatharb.gameengine.graphics.Renderer;
 import net.talaatharb.gameengine.scene.Entity;
 import net.talaatharb.gameengine.scene.Scene;
 import net.talaatharb.gameengine.scene.Shape;
+import net.talaatharb.gameengine.scene.components.BoxCollider;
+import net.talaatharb.gameengine.scene.components.RigidBody;
+import net.talaatharb.gameengine.scene.components.ScriptComponent;
+import net.talaatharb.gameengine.scene.components.ShapeRenderer;
+import net.talaatharb.gameengine.scene.components.SpriteRenderer;
 
 class SceneScriptingTests {
 	private static final long STEP = 1_000_000_000L / 60;
@@ -70,5 +75,56 @@ class SceneScriptingTests {
 		assertEquals(10.5, scene.find("Player").getX());
 		assertEquals(0x00ff00, scene.find("Player").getColor());
 		assertFalse(player.getBehaviours().get(0).getScript().isFailed());
+	}
+
+	@Test
+	void componentsRoundTripAndScriptComponentsReceiveTriggers() {
+		Scene scene = new Scene();
+		Entity hero = scene.add(new Entity("Hero", Shape.NONE));
+		SpriteRenderer sprite = hero.addComponent(new SpriteRenderer());
+		sprite.setImage("sprites/hero.png");
+		sprite.setFrame(3);
+		sprite.setFlipX(true);
+		hero.addComponent(new BoxCollider());
+		hero.addComponent(new RigidBody()).setVelocityX(120);
+		Entity coin = scene.add(new Entity("Coin", Shape.NONE));
+		coin.setX(20);
+		coin.addComponent(new BoxCollider()).setTrigger(true);
+		ShapeRenderer glow = coin.addComponent(new ShapeRenderer());
+		glow.setColor(0xffcc00);
+		glow.setEnabled(false);
+		coin.addComponent(new ScriptComponent()).setPath("scripts/coin.groovy");
+
+		String json = SceneIO.toJson(scene);
+		assertTrue(json.contains("\"type\": \"SpriteRenderer\""), json);
+		Scene loaded = SceneIO.fromJson(json);
+		SpriteRenderer loadedSprite = loaded.find("Hero").getComponent(SpriteRenderer.class);
+		assertEquals("sprites/hero.png", loadedSprite.getImage());
+		assertEquals(3, loadedSprite.getFrame());
+		assertTrue(loadedSprite.isFlipX());
+		assertEquals(120, loaded.find("Hero").getComponent(RigidBody.class).getVelocityX());
+		ShapeRenderer loadedGlow = loaded.find("Coin").getComponent(ShapeRenderer.class);
+		assertEquals(0xffcc00, loadedGlow.getColor());
+		assertFalse(loadedGlow.isEnabled());
+		assertEquals(json, SceneIO.toJson(loaded));
+		assertThrows(IllegalArgumentException.class, () -> SceneIO.fromJson(
+				"{\"entities\": [{\"name\": \"A\", \"components\": [{\"type\": \"Nope\"}]}]}"));
+
+		Game game = new Game(180, 320, "test") {
+			@Override protected void renderGame() { }
+			@Override public void setup() { }
+			@Override public void update(long delta) { }
+			@Override public void render(Renderer renderer) { }
+		};
+		ScenePlayer player = new ScenePlayer(loaded, game, path -> GameScript.fromString(path,
+				"void onTriggerEnter(other) { component.enabled = true; entity.visible = other.name != 'Hero' }"));
+		player.start();
+		for (int i = 0; i < 6; i++) {
+			player.update(STEP);
+		}
+		Entity runningCoin = player.getScene().find("Coin");
+		assertFalse(runningCoin.isVisible(), "hero moving into the trigger hides the coin");
+		assertTrue(loaded.find("Coin").isVisible());
+		assertEquals(1, player.getBehaviours().size());
 	}
 }

@@ -11,9 +11,13 @@ import java.util.function.Consumer;
 
 import lombok.Getter;
 import lombok.Setter;
+import net.talaatharb.gameengine.graphics.AWTSpriteSheetLoader;
+import net.talaatharb.gameengine.graphics.AssetManager;
+import net.talaatharb.gameengine.scene.Component;
 import net.talaatharb.gameengine.scene.Entity;
 import net.talaatharb.gameengine.scene.Scene;
 import net.talaatharb.gameengine.scene.Shape;
+import net.talaatharb.gameengine.scene.components.SpriteRenderer;
 import net.talaatharb.gameengine.scripting.SceneIO;
 
 /** Editor state shared by all panels: the open scene, selection, undo history and play state. */
@@ -64,6 +68,16 @@ public class EditorContext {
 
 	public EditorContext(Project project) {
 		this.project = project;
+		this.assets = projectAssets(project);
+		scene.setAssets(assets);
+	}
+
+	/** Images of the current project, shared by the edited scene and play mode. */
+	@Getter
+	private AssetManager assets;
+
+	static AssetManager projectAssets(Project project) {
+		return new AssetManager(new AWTSpriteSheetLoader(), true, rel -> project.resolve(rel).toString());
 	}
 
 	public void addListener(Listener listener) {
@@ -88,6 +102,8 @@ public class EditorContext {
 
 	public void setProject(Project project) {
 		this.project = project;
+		this.assets = projectAssets(project);
+		scene.setAssets(assets);
 		fireState();
 		filesChanged();
 	}
@@ -98,6 +114,7 @@ public class EditorContext {
 
 	public void setScene(Scene scene, Path file) {
 		this.scene = scene;
+		scene.setAssets(assets);
 		this.scenePath = file;
 		this.selection = null;
 		this.dirty = false;
@@ -138,7 +155,9 @@ public class EditorContext {
 		}
 	}
 
+	/** Reloads images and notifies listeners that project files changed. */
 	public void filesChanged() {
+		assets.clear();
 		listeners.forEach(Listener::filesChanged);
 	}
 
@@ -186,9 +205,24 @@ public class EditorContext {
 	// ---- editing operations --------------------------------------------------
 
 	public Entity addEntity(Shape shape, boolean asChildOfSelection) {
+		return addEntity(shape, asChildOfSelection, new Component[0]);
+	}
+
+	/** Adds a sprite entity: an empty entity drawn by a {@link SpriteRenderer}. */
+	public Entity addSprite(boolean asChildOfSelection) {
+		return addEntity(Shape.NONE, asChildOfSelection, new SpriteRenderer());
+	}
+
+	/** Adds a new entity with the given components under the root or the selection. */
+	public Entity addEntity(Shape shape, boolean asChildOfSelection, Component... components) {
 		checkpoint(null);
 		Entity parent = asChildOfSelection && selection != null ? selection : scene.getRoot();
-		Entity entity = new Entity(uniqueName(defaultName(shape)), shape);
+		String base = components.length > 0 && shape == Shape.NONE ? componentName(components[0])
+				: defaultName(shape);
+		Entity entity = new Entity(uniqueName(base), shape);
+		for (Component component : components) {
+			entity.addComponent(component);
+		}
 		switch (shape) {
 		case CIRCLE:
 			entity.setColor(0xf2c14e);
@@ -288,9 +322,16 @@ public class EditorContext {
 		select(current);
 	}
 
-	private static String defaultName(Shape shape) {
+	static String defaultName(Shape shape) {
+		if (shape == Shape.NONE) {
+			return "Empty";
+		}
 		String name = shape.name().toLowerCase();
 		return Character.toUpperCase(name.charAt(0)) + name.substring(1);
+	}
+
+	private static String componentName(Component component) {
+		return component.getType().replace("Renderer", "");
 	}
 
 	String uniqueName(String base) {

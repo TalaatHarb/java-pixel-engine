@@ -11,8 +11,13 @@ import net.talaatharb.gameengine.Game;
 import net.talaatharb.gameengine.graphics.Renderer;
 import net.talaatharb.gameengine.scene.Entity;
 import net.talaatharb.gameengine.scene.Scene;
+import net.talaatharb.gameengine.scene.components.ScriptComponent;
 
-/** Plays a copy of a scene, attaching each entity's script as a behaviour. */
+/**
+ * Plays a copy of a scene, attaching each entity's script as a behaviour and
+ * loading the scripts of {@link ScriptComponent}s, which can also read
+ * {@code component}.
+ */
 public class ScenePlayer {
 
 	@Getter
@@ -29,6 +34,15 @@ public class ScenePlayer {
 						entity, scene, game);
 				entity.addBehaviour(behaviour);
 				behaviours.add(behaviour);
+			}
+			for (ScriptComponent component : entity.getComponents(ScriptComponent.class)) {
+				if (!component.getPath().isBlank()) {
+					GameScript loaded = scriptLoader.apply(component.getPath());
+					ScriptBehaviour behaviour = new ScriptBehaviour(loaded, entity, scene, game);
+					loaded.set("component", component);
+					component.setRuntime(behaviour);
+					behaviours.add(behaviour);
+				}
 			}
 		}
 	}

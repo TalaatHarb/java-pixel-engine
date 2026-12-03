@@ -30,6 +30,7 @@ import javax.swing.tree.TreeSelectionModel;
 
 import net.talaatharb.gameengine.scene.Entity;
 import net.talaatharb.gameengine.scene.Shape;
+import net.talaatharb.gameengine.scene.components.SpriteRenderer;
 
 /** Scene hierarchy tree with add / duplicate / delete / reorder actions. */
 public class HierarchyPanel extends DockPanel implements EditorContext.Listener {
@@ -117,9 +118,12 @@ public class HierarchyPanel extends DockPanel implements EditorContext.Listener 
 		for (Shape shape : Shape.values()) {
 			menuItem(menu, "Add " + label(shape), () -> context.addEntity(shape, false));
 		}
+		menuItem(menu, "Add Sprite", () -> context.addSprite(false));
+		menu.addSeparator();
 		for (Shape shape : Shape.values()) {
 			menuItem(menu, "Add " + label(shape) + " as Child", () -> context.addEntity(shape, true));
 		}
+		menuItem(menu, "Add Sprite as Child", () -> context.addSprite(true));
 	}
 
 	private void fillEditMenu(JPopupMenu menu) {
@@ -139,8 +143,7 @@ public class HierarchyPanel extends DockPanel implements EditorContext.Listener 
 	}
 
 	private static String label(Shape shape) {
-		String name = shape.name().toLowerCase();
-		return Character.toUpperCase(name.charAt(0)) + name.substring(1);
+		return EditorContext.defaultName(shape);
 	}
 
 	private JButton button(JToolBar toolbar, String text, String tooltip, Runnable action) {
@@ -308,16 +311,33 @@ public class HierarchyPanel extends DockPanel implements EditorContext.Listener 
 	private static final class ShapeIcon implements Icon {
 		private final Shape shape;
 		private final Color color;
+		private final boolean sprite;
 
 		ShapeIcon(Entity entity) {
 			shape = entity.getShape();
 			color = new Color(entity.getColor());
+			sprite = entity.hasComponent(SpriteRenderer.class);
 		}
 
 		@Override
 		public void paintIcon(Component c, Graphics graphics, int x, int y) {
 			Graphics g = graphics.create();
 			g.setColor(color);
+			if (shape == Shape.NONE) {
+				if (sprite) {
+					g.setColor(new Color(0xe07a5f));
+					g.fillRect(x + 1, y + 1, 5, 5);
+					g.fillRect(x + 6, y + 6, 5, 5);
+					g.setColor(new Color(0x81b29a));
+					g.fillRect(x + 6, y + 1, 5, 5);
+					g.fillRect(x + 1, y + 6, 5, 5);
+				} else {
+					g.setColor(Color.GRAY);
+					g.drawRect(x + 1, y + 1, 9, 9);
+				}
+				g.dispose();
+				return;
+			}
 			switch (shape) {
 			case CIRCLE:
 				g.fillOval(x + 1, y + 1, 10, 10);

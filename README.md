@@ -61,6 +61,7 @@ The original default sample runs without an argument.
 | `targets` | Left-click the targets | Hit as many targets as possible in 30 seconds; the end screen shows hits, misses, and accuracy. |
 | `snake` | Arrow keys | Written entirely in Groovy (`sandbox\src\main\resources\scripts\snake.groovy`). Eat food and avoid walls and yourself. |
 | `hybrid` | Arrow keys | A Java game with a Groovy component (`trail.groovy`) that draws a spark trail. |
+| `sprites` | Left/right: move; space: jump | Collect the coins. Shows sprite sheet animation: idle/walk states with mirroring, spinning coins and one-shot sparkles. |
 
 Press R to restart a sample or Escape to close it. Updates receive a fixed
 duration in nanoseconds. `Collision` provides rectangle and circle overlap
@@ -73,6 +74,37 @@ and `textCentered` centers text horizontally. Mouse coordinates and queued
 `Mouse.pollPress()` positions are in unscaled game pixels. Button states are
 available through `isButtonPressed`, including while dragging. The press queue
 retains up to 1024 events; overflow drops the oldest events and logs a warning.
+
+### Sprites and animation
+
+A `SpriteSheet` is an image split into a grid of `cellWidth` x `cellHeight`
+cells. Load one from a classpath resource (or a file with `external = true`)
+through the game's `SpriteSheetLoader`, or build one from in-memory ARGB pixels.
+Get sprites with `sprite(column, row)`, `sprite(column, row, columns, rows)` for
+multi-cell sprites, `sprite(index)` and `sprites(firstIndex, count)` in row-major
+order, `row(row)`, or `region(x, y, width, height)` for sheets that aren't a
+uniform grid.
+
+```java
+SpriteSheet sheet = new SpriteSheet("sprites/hero.png", 16, 16, false, game.getSpriteSheetLoader());
+Animator animator = new Animator()
+        .add("idle", Animation.fps(2, sheet.sprites(0, 2)))           // loops
+        .add("walk", Animation.fps(10, sheet.row(1)))
+        .add("attack", Animation.fps(12, Animation.Mode.ONCE, sheet.row(3)));
+animator.play("walk");            // no-op if "walk" is already playing
+animator.update(delta);           // each update, delta in nanoseconds
+renderer.sprite(animator.getFrame(), x, y, 2, facingLeft, false); // 2x scale, mirrored
+```
+
+Sprite pixels are ARGB: alpha 0 is transparent and partial alpha is blended.
+`Sprite.withColorKey(0xff00ff)` turns a key color transparent. Animations can
+`LOOP`, play `ONCE` (holding the last frame), or `PING_PONG`, and accept
+per-frame durations. `Animator` supports speed, pause/resume, `restart`, and an
+`onFinished` callback for one-shot animations. A scene `Entity` with a `sprite`
+or `animator` draws the current frame instead of its shape (mirrored by
+`flipX`/`flipY`), and advances its animator on update; width and height still
+define its bounds. Groovy scripts can use these classes directly. Sprites are
+runtime state and aren't saved with editor scenes yet.
 
 ## Groovy scripting
 
@@ -155,6 +187,38 @@ void update(dt) {
 ```
 
 Calling `game.stop()` from a script ends play mode.
+
+### Components
+
+Besides its built-in shape, an entity can hold any number of components
+(`entity.addComponent(...)`, `getComponent(SpriteRenderer)`). Choose shape
+`NONE` for entities drawn only by their components. The built-in types are:
+
+| Component | Purpose |
+|---|---|
+| `ShapeRenderer` | Extra rectangle/circle with offset, size and color |
+| `TextRenderer` | Text with offset, color and scale |
+| `SpriteRenderer` | Draws one cell (`frame`, row-major) of an image sliced into `cellWidth`x`cellHeight` cells; offset, flip, scale |
+| `SpriteAnimator` | Plays clips on the entity's `SpriteRenderer` |
+| `ScriptComponent` | An additional Groovy script |
+| `BoxCollider` | Collision box (`width`/`height` 0 = fit the entity); `trigger` boxes only report overlaps |
+| `RigidBody` | Velocity and gravity, blocked by other solid `BoxCollider`s (`isGrounded()`) |
+
+`SpriteAnimator` clips are one per line: `name: frames [@fps] [loop|once|pingpong]`,
+for example `walk: 4-7 @10` or `spin: 8-10 @8 pingpong` (`#` starts a comment).
+Scripts call `entity.getComponent(SpriteAnimator).play('walk')`.
+
+When a collider overlaps a trigger collider, both entities' scripts receive
+`onTriggerEnter(other)` and later `onTriggerExit(other)`. Images are loaded
+through the scene's `AssetManager` (project files in the editor, classpath
+resources in built games).
+
+In the editor, the Inspector lists the selected entity's components with
+**Add Component**, enable, reorder and remove controls. Hierarchy > Add Sprite
+creates a sprite entity, and Assets > **Assign to Selection** puts a selected
+image on the entity's `SpriteRenderer` (or a script on it). Custom components extend
+`Component` and are registered with `ComponentTypes.register("Name", Name::new)`
+so they can be saved and added in the editor.
 
 ### Projects and release builds
 

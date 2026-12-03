@@ -258,7 +258,9 @@ public class GameScript implements Updateable, Renderable {
 				"net.talaatharb.gameengine.graphics",
 				"net.talaatharb.gameengine.input",
 				"net.talaatharb.gameengine.logic",
-				"net.talaatharb.gameengine.physics");
+				"net.talaatharb.gameengine.physics",
+				"net.talaatharb.gameengine.scene",
+				"net.talaatharb.gameengine.scene.components");
 		imports.addStaticStars("net.talaatharb.gameengine.input.Keyboard",
 				"net.talaatharb.gameengine.input.Mouse");
 		CompilerConfiguration config = new CompilerConfiguration();

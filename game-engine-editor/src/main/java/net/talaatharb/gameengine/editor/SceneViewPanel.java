@@ -24,8 +24,10 @@ import javax.swing.Timer;
 
 import io.github.andrewauclair.moderndocking.app.Docking;
 import net.talaatharb.gameengine.graphics.SwingRenderer;
+import net.talaatharb.gameengine.physics.Motion.Rect;
 import net.talaatharb.gameengine.scene.Entity;
 import net.talaatharb.gameengine.scene.Scene;
+import net.talaatharb.gameengine.scene.components.BoxCollider;
 import net.talaatharb.gameengine.scripting.GameScript;
 import net.talaatharb.gameengine.scripting.ScenePlayer;
 import net.talaatharb.gameengine.scripting.ScriptBehaviour;
@@ -39,6 +41,7 @@ public class SceneViewPanel extends DockPanel implements EditorContext.Listener 
 	private static final long serialVersionUID = 1L;
 	private static final long STEP = 1_000_000_000L / 60;
 	private static final Color SELECTION = new Color(0xffd34d);
+	private static final Color COLLIDER = new Color(0x6fdc8c);
 
 	private final EditorContext context;
 	private final Viewport view = new Viewport();
@@ -329,11 +332,26 @@ public class SceneViewPanel extends DockPanel implements EditorContext.Listener 
 			g2.setColor(isPlaying() ? new Color(0x6fdc8c) : new Color(0x55585e));
 			g2.drawRect(0, 0, width, height);
 			Entity selection = context.getSelection();
+			if (!isPlaying() && selection != null && selection.isVisibleInHierarchy()) {
+				Graphics2D outline = (Graphics2D) g2.create();
+				outline.setColor(COLLIDER);
+				for (BoxCollider collider : selection.getComponents(BoxCollider.class)) {
+					Rect r = collider.isEnabled() ? collider.worldRect() : null;
+					if (r != null) {
+						outline.drawRect((int) Math.floor(r.x()) * zoom, (int) Math.floor(r.y()) * zoom,
+								Math.max(1, (int) Math.round(r.width()) * zoom - 1),
+								Math.max(1, (int) Math.round(r.height()) * zoom - 1));
+					}
+				}
+				outline.dispose();
+			}
 			if (!isPlaying() && selection != null) {
-				int x = (int) Math.floor(selection.worldX()) * zoom;
-				int y = (int) Math.floor(selection.worldY()) * zoom;
-				int w = Math.max(1, selection.boundsWidth() * zoom);
-				int h = Math.max(1, selection.boundsHeight() * zoom);
+				Rect bounds = selection.localBounds();
+				double bx = bounds == null ? 0 : bounds.x(), by = bounds == null ? 0 : bounds.y();
+				int x = (int) Math.floor(selection.worldX() + bx) * zoom;
+				int y = (int) Math.floor(selection.worldY() + by) * zoom;
+				int w = Math.max(1, (bounds == null ? 0 : (int) Math.round(bounds.width())) * zoom);
+				int h = Math.max(1, (bounds == null ? 0 : (int) Math.round(bounds.height())) * zoom);
 				g2.setStroke(new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 1f,
 						new float[] { 4f, 3f }, 0f));
 				g2.setColor(SELECTION);

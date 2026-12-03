@@ -24,6 +24,8 @@ import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.TreePath;
 
 import net.talaatharb.gameengine.scene.Entity;
+import net.talaatharb.gameengine.scene.components.ScriptComponent;
+import net.talaatharb.gameengine.scene.components.SpriteRenderer;
 
 /** Browses the project folder; scenes and scripts open on double-click. */
 public class AssetsPanel extends DockPanel implements EditorContext.Listener {
@@ -48,8 +50,8 @@ public class AssetsPanel extends DockPanel implements EditorContext.Listener {
 		newScript.addActionListener(e -> newScript());
 		JButton newScene = new JButton("New Scene\u2026");
 		newScene.addActionListener(e -> newScene());
-		assign.setToolTipText("Attach the selected script to the selected entity");
-		assign.addActionListener(e -> assignScript());
+		assign.setToolTipText("Assign the selected script or image to the selected entity");
+		assign.addActionListener(e -> assignAsset());
 		toolbar.add(refresh);
 		toolbar.add(newScript);
 		toolbar.add(newScene);
@@ -121,26 +123,42 @@ public class AssetsPanel extends DockPanel implements EditorContext.Listener {
 		}
 	}
 
-	private Path selectedScript() {
+	private Path selectedAsset() {
 		TreePath path = tree.getSelectionPath();
 		Path file = path == null ? null : fileOf(path.getLastPathComponent());
-		return file != null && file.toString().endsWith(Project.SCRIPT_SUFFIX) ? file : null;
+		return file != null && (file.toString().endsWith(Project.SCRIPT_SUFFIX) || Project.isImage(file)) ? file
+				: null;
 	}
 
-	private void assignScript() {
-		Path file = selectedScript();
+	/**
+	 * Scripts become the entity's script, or an extra {@link ScriptComponent}
+	 * when it already has one; images set (or add) its {@link SpriteRenderer}.
+	 */
+	private void assignAsset() {
+		Path file = selectedAsset();
 		Entity entity = context.getSelection();
 		if (file == null || entity == null || context.isPlaying()) {
 			return;
 		}
+		String relative = context.getProject().relativize(file);
 		context.checkpoint(null);
-		entity.setScript(context.getProject().relativize(file));
+		if (Project.isImage(file)) {
+			SpriteRenderer sprite = entity.getComponent(SpriteRenderer.class);
+			if (sprite == null) {
+				sprite = entity.addComponent(new SpriteRenderer());
+			}
+			sprite.setImage(relative);
+		} else if (entity.getScript() == null || entity.getScript().equals(relative)) {
+			entity.setScript(relative);
+		} else {
+			entity.addComponent(new ScriptComponent()).setPath(relative);
+		}
 		context.entityChanged(entity);
-		context.log("Attached " + entity.getScript() + " to " + entity.getName());
+		context.log("Assigned " + relative + " to " + entity.getName());
 	}
 
 	private void updateAssign() {
-		assign.setEnabled(selectedScript() != null && context.getSelection() != null
+		assign.setEnabled(selectedAsset() != null && context.getSelection() != null
 				&& !context.isPlaying());
 	}
 
