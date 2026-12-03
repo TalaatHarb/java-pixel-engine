@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  # Manual runs build the editor package as a workflow artifact without publishing a release.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  editor-windows:
+    name: Portable Windows editor
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Temurin 21 still ships jmods (Temurin 24+ omits them). The packaged editor
+      # needs them so its bundled jpackage can create game runtimes.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build, test and install the engine
+        run: mvn -B -ntp install
+      - name: Package the editor
+        id: package
+        shell: pwsh
+        run: ./scripts/package-editor.ps1 -Version '${{ github.ref_type == 'tag' && github.ref_name || '0.0.0' }}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PixelEditor-windows
+          path: ${{ steps.package.outputs.zip }}
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.package.outputs.zip }}
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

@@ -21,6 +21,11 @@
 			<artifactId>game-engine-swing</artifactId>
 			<version>${project.parent.version}</version>
 		</dependency>
+		<dependency>
+			<groupId>net.talaatharb</groupId>
+			<artifactId>game-engine-groovy</artifactId>
+			<version>${project.parent.version}</version>
+		</dependency>
 	</dependencies>
 	<build>
 		<plugins>

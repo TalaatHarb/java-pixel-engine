@@ -1,5 +1,50 @@
 # java-pixel-engine
+[![CI](https://github.com/TalaatHarb/java-pixel-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/TalaatHarb/java-pixel-engine/actions/workflows/ci.yml)
+
 A pixel engine made in java, including a sand box project and lots of fun. Inspired by the Java game programming series by TheCherno
+
+## Development requirements
+
+- **JDK 17 or newer** (bytecode targets Java 17; CI tests on 17 and 25). Lombok
+  is configured as an annotation processor, so no IDE plugin is needed for
+  command-line builds.
+- **Maven 3.9** or newer, with internet access for the first build.
+- **A display** for the tests: some tests open Swing windows. On headless Linux,
+  run them with `xvfb-run -a mvn verify`.
+- **For building games from the editor:** a JDK with `jpackage` (17 or newer).
+  The JDK also needs its `jmods` folder or must support linking from the runtime
+  (JEP 493).
+  The executable type depends on the OS that runs the build (`.exe` on Windows).
+- **For packaging the editor** (`scripts\package-editor.ps1`): Windows,
+  PowerShell, Maven, and a JDK 17 or newer that has a `jmods` folder.
+  Temurin 24 and later omit `jmods`, so use, for example, Temurin 21 or an
+  Oracle JDK.
+
+## Continuous integration and releases
+
+- `.github/workflows/ci.yml` builds the project and runs all tests on every push
+  to `master` and on every pull request, with JDK 17 and 25.
+- `.github/workflows/release.yml` runs when a `v*` tag is pushed, for example
+  `git tag v1.0.0 && git push origin v1.0.0`. It builds and tests the project on
+  Windows, then runs `scripts\package-editor.ps1`. It publishes
+  `PixelEditor-<version>-windows.zip` as a GitHub release. Tags that contain `-`
+  are published as pre-releases. Running the workflow manually uploads the zip
+  as a workflow artifact instead.
+
+The portable editor needs no other installation. Unzip it and run
+`PixelEditor.exe`. It bundles:
+
+- a Java 21 runtime with `jpackage` and `jmods`;
+- Maven;
+- the engine libraries, which it installs into `~\.m2\repository` the first
+  time you build a game;
+- the sample project, which is copied to `~\PixelEditor\sample-project` when no
+  project is given.
+
+Building games with it still needs internet access the first time, so Maven can
+download Groovy and the Maven plugins. To package the editor locally, run
+`mvn install`, then `.\scripts\package-editor.ps1 -Version 1.0.0`. The output
+is in `target\editor-package\dist`.
 
 ## Building and running
 
@@ -14,6 +59,8 @@ The original default sample runs without an argument.
 | `pinball` | Hold left/right to activate the corresponding paddle | Hit bumpers for 10 points each. The HUD shows score and remaining balls. |
 | `platformer` | Left/right: move; space: jump | Reach the green goal. The HUD shows elapsed time and falls; falling respawns you. |
 | `targets` | Left-click the targets | Hit as many targets as possible in 30 seconds; the end screen shows hits, misses, and accuracy. |
+| `snake` | Arrow keys | Written entirely in Groovy (`sandbox\src\main\resources\scripts\snake.groovy`). Eat food and avoid walls and yourself. |
+| `hybrid` | Arrow keys | A Java game with a Groovy component (`trail.groovy`) that draws a spark trail. |
 
 Press R to restart a sample or Escape to close it. Updates receive a fixed
 duration in nanoseconds. `Collision` provides rectangle and circle overlap
@@ -26,3 +73,113 @@ and `textCentered` centers text horizontally. Mouse coordinates and queued
 `Mouse.pollPress()` positions are in unscaled game pixels. Button states are
 available through `isButtonPressed`, including while dragging. The press queue
 retains up to 1024 events; overflow drops the oldest events and logs a warning.
+
+## Groovy scripting
+
+The `game-engine-groovy` module adds `GameScript`, which runs game logic written
+in Groovy. A script defines any of these optional hooks:
+
+```groovy
+SPEED = 60                          // top-level code runs on every (re)load
+
+void reset() { x = 10 }             // variables without `def` are shared and survive reloads
+void update(dt) {                   // dt is in seconds
+    if (keyboard.isKeyPressed(VK_RIGHT)) x += SPEED * dt
+}
+void render(Renderer r) { r.fillRec((int) x, 10, 4, 4, 0xffffff) }
+void onReload() { }                 // called after a successful hot reload
+```
+
+Scripts can read `game`, `input`, `keyboard`, `mouse`, `width` and `height`.
+These names are read-only. Scripts also get the engine packages and the
+`Keyboard`/`Mouse` constants as imports. Use one as a whole game, as
+`ScriptedSwingGame` does in the sandbox, or attach several as components to a
+Java game:
+
+```java
+GameScript trail = GameScript.fromResource("scripts/trail.groovy");
+trail.set("player", player).attach(game).reset();
+// then call trail.update(delta) and trail.render(renderer) from the game
+```
+
+`GameScript.fromFile` enables hot reload: when the file is saved, it is
+recompiled during `update`. Running the sandbox from the repository root uses
+the script source files, so editing `snake.groovy` while the game runs updates
+it live. You can run any script as a game with
+`java -jar sandbox\target\sandbox-0.0.1-SNAPSHOT-jar-with-dependencies.jar script my-game.groovy [width height scale]`.
+Script errors never crash the game. A failing hook suspends the script until it
+is reloaded, and a broken edit keeps the previous version running. Check
+`isFailed()`/`getLastError()` for the error.
+
+## Scenes and the editor
+
+The engine's `scene` package provides a simple entity hierarchy: an `Entity`
+has a shape (rectangle, circle or text), a position relative to its parent, a
+size, a color, children and optional `Behaviour`s. `SceneIO` (in
+`game-engine-groovy`) saves scenes as JSON, and `ScenePlayer` plays a copy of a
+scene, attaching each entity's Groovy script as a behaviour.
+
+`game-engine-editor` is a Swing editor (FlatLaf dark theme, ModernDocking,
+RSyntaxTextArea). Start it with
+`java -jar game-engine-editor\target\game-engine-editor-0.0.1-SNAPSHOT-jar-with-dependencies.jar [projectDir]`.
+Without an argument it opens `game-engine-editor\sample-project` when run from
+the repository root. A project folder contains `scenes\*.scene.json` and
+`scripts\*.groovy`.
+
+- **Hierarchy** (left): the entity tree. Use Add/Edit or right-click to add,
+  duplicate, delete, reorder and reparent entities.
+- **Scene** (center): click to select, drag or use the arrow keys to move.
+  **Play** (Ctrl+P) runs a copy of the scene with its scripts; **Stop** returns
+  to the unchanged scene. Saving a script while playing hot-reloads it.
+- **Inspector** (right): properties of the selected entity, or the scene
+  settings when nothing is selected. Attach, create or edit the entity's script.
+- **Assets / Console** (bottom): project files (double-click to open scenes and
+  scripts) and messages, script errors and `println` output.
+- Scripts open as tabs next to the scene view, with line numbers, Groovy syntax
+  highlighting and folding (Ctrl+S saves).
+
+Each panel can be dragged elsewhere, tabbed with another panel or undocked into
+its own window. The Window menu reopens closed panels and resets the layout.
+Edit > Undo/Redo (Ctrl+Z/Ctrl+Y) covers scene edits.
+
+Entity scripts can use the variables described above plus `entity` (the owning
+entity) and `scene` (the running scene copy), and may define `start()`,
+`update(dt)` and `render(r)`:
+
+```groovy
+void start() { label = scene.find('Score') }
+void update(dt) {
+    if (keyboard.isKeyPressed(VK_RIGHT)) entity.x += 90 * dt
+    if (entity.overlaps(scene.find('Coin'))) label.text = 'GOT IT'
+}
+```
+
+Calling `game.stop()` from a script ends play mode.
+
+### Projects and release builds
+
+**File > New Project** (Ctrl+Shift+N) creates a project in an empty or new
+folder with a starter scene and player script. **File > Open Project**
+(Ctrl+Shift+O) opens an existing project folder.
+
+**Build > Build Project** (Ctrl+B) packages the project as a portable game. The
+packaged editor uses its bundled Maven and JDK. When the editor runs from
+source, it needs Maven on `PATH` (or `MAVEN_HOME`) and a JDK 17 or newer with
+`jpackage` (`JAVA_HOME`, or the JDK running the editor). The dialog sets the game title,
+version, main scene and window scale, which are saved in `project.properties`.
+The editor then:
+
+1. optionally installs the engine modules into the local Maven repository, from
+   the java-pixel-engine sources or from the libraries bundled with the packaged
+   editor (needed the first time or after engine changes);
+2. generates a Maven project in `build\maven` that depends on `game-engine`,
+   `game-engine-swing` and `game-engine-groovy` and bundles the scenes and
+   scripts as resources, with a small `game.GameMain` launcher;
+3. runs `mvn clean package`, which builds a fat jar and runs `jpackage` to create
+   an app image with its own Java runtime (`build\maven\target\dist\<title>`;
+   on Windows it contains `<title>.exe`);
+4. zips the app image to `build\release\<title>-<version>-<platform>.zip`.
+
+Unzip the archive anywhere and run the executable; no Java installation is
+required. Put an `icon.ico` in the project folder to use it as the Windows
+executable icon. The `build` folder is hidden from the Assets panel.

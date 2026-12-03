@@ -9,6 +9,7 @@ import net.talaatharb.gameengine.graphics.Renderer;
 import net.talaatharb.gameengine.input.Input;
 import net.talaatharb.gameengine.input.Keyboard;
 import net.talaatharb.gameengine.input.Mouse;
+import net.talaatharb.gameengine.scripting.GameScript;
 
 class SampleTests {
 	private static final long STEP = 1_000_000_000L / 60;
@@ -178,6 +179,47 @@ class SampleTests {
 		game.render(renderer);
 		assertEquals(0xf6e9bd, renderer.pixel(45, 8));
 		assertFalse(hasColor(renderer, 0, 70, 320, 86, 0xf6e9bd));
+	}
+
+	@Test
+	void snakeScriptRunsAsWholeGame() {
+		Keys keys = new Keys();
+		GameScript script = GameScript.fromResource("scripts/snake.groovy");
+		ScriptedSwingGame game = new ScriptedSwingGame(script, 240, 188, 3, "snake") {{
+			input = new TestInput(keys);
+			startScript();
+		}};
+		TestRenderer renderer = new TestRenderer(240, 188);
+		game.render(renderer);
+		assertFalse(script.isFailed(), () -> String.valueOf(script.getLastError()));
+		assertEquals(0x151d2a, renderer.pixel(0, 80));
+		for (int i = 0; i < 240; i++) game.update(STEP); // runs into the right wall
+		game.render(renderer);
+		assertFalse(script.isFailed(), () -> String.valueOf(script.getLastError()));
+		assertEquals(0x000000, renderer.pixel(0, 80)); // game-over band
+		keys.tap(Keyboard.VK_R);
+		game.update(STEP);
+		game.render(renderer);
+		assertEquals(0x151d2a, renderer.pixel(0, 80));
+	}
+
+	@Test
+	void hybridScriptComponentFollowsJavaPlayer() {
+		Keys keys = new Keys();
+		GameScript trail = GameScript.fromResource("scripts/trail.groovy");
+		HybridDemo game = new HybridDemo(java.util.List.of(trail)) {{
+			input = new TestInput(keys);
+			reset();
+		}};
+		keys.down(Keyboard.VK_RIGHT);
+		for (int i = 0; i < 30; i++) game.update(STEP);
+		TestRenderer renderer = new TestRenderer(320, 180);
+		game.render(renderer);
+		assertFalse(trail.isFailed(), () -> String.valueOf(trail.getLastError()));
+		int px = (int) game.player().x;
+		assertTrue(px > 160);
+		assertTrue(hasColor(renderer, px - 40, 50, px + 10, 120, 0xffd166)
+				|| hasColor(renderer, px - 40, 50, px + 10, 120, 0xf78c6b));
 	}
 
 	private static boolean hasColor(TestRenderer renderer, int x0, int y0, int x1, int y1, int color) {

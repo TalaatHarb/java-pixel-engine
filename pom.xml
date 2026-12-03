@@ -16,6 +16,10 @@
 		<maven.compiler.release>17</maven.compiler.release>
 		<java.version>17</java.version>
 		<lombok.version>1.18.40</lombok.version>
+		<groovy.version>5.0.6</groovy.version>
+		<flatlaf.version>3.6</flatlaf.version>
+		<rsyntaxtextarea.version>3.6.0</rsyntaxtextarea.version>
+		<modern-docking.version>1.1.2</modern-docking.version>
 	</properties>
 
 	<dependencies>
@@ -58,6 +62,8 @@
 	<modules>
 		<module>game-engine</module>
 		<module>game-engine-swing</module>
+		<module>game-engine-groovy</module>
+		<module>game-engine-editor</module>
 		<module>sandbox</module>
 	</modules>
 
