@@ -3,8 +3,10 @@ package net.talaatharb.gameengine.input;
 import java.awt.Component;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
+import java.awt.event.FocusEvent;
+import java.awt.event.FocusListener;
 
-public class AWTKeyboard extends Keyboard implements KeyListener {
+public class AWTKeyboard extends Keyboard implements KeyListener, FocusListener {
 
 	private Component parentComponent;
 
@@ -12,17 +14,18 @@ public class AWTKeyboard extends Keyboard implements KeyListener {
 		super();
 		this.parentComponent = parentComponent;
 		parentComponent.addKeyListener(this);
+		parentComponent.addFocusListener(this);
 	}
 
 	@Override
 	public void keyPressed(KeyEvent e) {
-		keys[e.getKeyCode()] = true;
+		setKeyDown(e.getKeyCode(), true);
 
 	}
 
 	@Override
 	public void keyReleased(KeyEvent e) {
-		keys[e.getKeyCode()] = false;
+		setKeyDown(e.getKeyCode(), false);
 	}
 
 	@Override
@@ -33,6 +36,16 @@ public class AWTKeyboard extends Keyboard implements KeyListener {
 	@Override
 	public void release() {
 		this.parentComponent.removeKeyListener(this);
+		this.parentComponent.removeFocusListener(this);
+		clearKeys();
 	}
 
+	@Override
+	public void focusLost(FocusEvent e) {
+		clearKeys();
+	}
+
+	@Override
+	public void focusGained(FocusEvent e) {
+	}
 }

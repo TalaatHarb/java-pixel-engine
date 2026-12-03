@@ -6,10 +6,9 @@ import java.awt.Graphics;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferStrategy;
-import java.util.Timer;
-import java.util.TimerTask;
 
 import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
 import lombok.extern.slf4j.Slf4j;
@@ -19,8 +18,6 @@ import net.talaatharb.gameengine.input.AWTInput;
 
 @Slf4j
 public abstract class SwingGame extends Game {
-
-	private static final Long CLOSE_DELAY = 100L;
 
 	private BufferStrategy bufferStrategy;
 
@@ -75,7 +72,7 @@ public abstract class SwingGame extends Game {
 
 		this.frame.add(this.canvas);
 		this.frame.pack();
-		this.frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+		this.frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
 		this.frame.setLocationRelativeTo(null);
 		this.frame.setVisible(true);
 		this.frame.setAlwaysOnTop(true);
@@ -86,7 +83,6 @@ public abstract class SwingGame extends Game {
 			@Override
 			public void windowClosing(WindowEvent e) {
 				game.stop();
-				System.exit(0);
 			}
 		});
 
@@ -94,15 +90,9 @@ public abstract class SwingGame extends Game {
 	}
 
 	@Override
-	public void stop() {
-
-		new Timer().schedule(new TimerTask() {
-			@Override
-			public void run() {
-				frame.dispatchEvent(
-						new WindowEvent(frame, WindowEvent.WINDOW_CLOSING));
-			}
-		}, CLOSE_DELAY);
-		super.stop();
+	protected void onStop() {
+		if (frame != null) {
+			SwingUtilities.invokeLater(frame::dispose);
+		}
 	}
 }

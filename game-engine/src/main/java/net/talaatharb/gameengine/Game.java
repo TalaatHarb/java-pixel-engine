@@ -28,7 +28,7 @@ public abstract class Game implements Runnable, Updateable, Renderable {
 	protected Renderer renderer;
 
 	@Getter
-	protected boolean running = true;
+	protected volatile boolean running = true;
 
 	@Getter
 	protected int scale;
@@ -68,71 +68,54 @@ public abstract class Game implements Runnable, Updateable, Renderable {
 	public void run() {
 		log.debug("Game starting");
 
-		setup();
+		try {
+			setup();
 
-		final long updateTime = ((long) 1e9) / 60;
-		final long second = (long) 1e9;
+			final long updateTime = 1_000_000_000L / 60;
+			long lastTime = System.nanoTime();
+			long deltaUpdate = 0;
+			while (running) {
+				long now = System.nanoTime();
+				// Limit catch-up after a pause so the game remains responsive.
+				deltaUpdate = Math.min(deltaUpdate + now - lastTime, updateTime * 5);
+				while (running && deltaUpdate >= updateTime) {
+					update(updateTime);
+					deltaUpdate -= updateTime;
+				}
 
-		long lastTime = System.nanoTime();
-		long now = 0;
-
-		long delta = 0;
-		long deltaUpdate = 0;
-		long accumlatedTime = 0;
-		long approximateTime = 0;
-
-		int updates = 0;
-		long frames = 0;
-
-		while (running) {
-			now = System.nanoTime();
-			delta = now - lastTime;
-			deltaUpdate += delta;
-			accumlatedTime += delta;
-
-			if (deltaUpdate >= updateTime) {
-				update(deltaUpdate);
-				updates++;
-
-				deltaUpdate -= updateTime;
+				if (!running) break;
+				renderGame();
+				lastTime = now;
+				long remaining = updateTime - (System.nanoTime() - now);
+				if (remaining > 0) java.util.concurrent.locks.LockSupport.parkNanos(remaining);
 			}
-
-			renderGame();
-			frames++;
-
-			if ((accumlatedTime - approximateTime) >= second) {
-				log.debug(String.format("ups: %d, fps: %d, time: %f", updates,
-						frames, (1.0 * accumlatedTime) / second));
-				updates = 0;
-				frames = 0;
-				approximateTime += second;
+		} finally {
+			running = false;
+			try {
+				if (input != null) input.release();
+			} finally {
+				onStop();
 			}
-
-			lastTime = now;
 		}
-		stop();
 	}
 
 	public abstract void setup();
 
-	public void start() {
+	protected void onStop() {
+	}
+
+	public synchronized void start() {
+		if (thread != null) {
+			throw new IllegalStateException("Game has already been started");
+		}
+		if (!running) {
+			throw new IllegalStateException("Game has been stopped");
+		}
 		thread = new Thread(this, title);
 		thread.start();
 	}
 
 	public void stop() {
-		if (running) {
-			log.debug("Game stopped");
-			running = false;
-			if (input != null) {
-				input.release();
-			}
-			try {
-				thread.join();
-			} catch (InterruptedException e) {
-				log.warn("Game Thread interrupted: " + title, e);
-				thread.interrupt();
-			}
-		}
+		running = false;
 	}
 }

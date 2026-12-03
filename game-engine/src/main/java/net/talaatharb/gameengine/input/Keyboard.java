@@ -753,13 +753,33 @@ public abstract class Keyboard {
 	public static final int VK_Z = 0x5A;
 
 	protected final boolean[] keys;
+	private final boolean[] presses;
 
 	public Keyboard() {
 		keys = new boolean[MAX_KEYS];
+		presses = new boolean[MAX_KEYS];
 	}
 
-	public boolean isKeyPressed(final int keycode) {
+	public synchronized boolean isKeyPressed(final int keycode) {
 		return keys[keycode];
+	}
+
+	/** Returns and consumes a key-down transition, ignoring OS key repeats. */
+	public synchronized boolean consumeKeyPress(final int keycode) {
+		boolean pressed = presses[keycode];
+		presses[keycode] = false;
+		return pressed;
+	}
+
+	protected synchronized void setKeyDown(final int keycode, final boolean down) {
+		if (keycode < 0 || keycode >= MAX_KEYS) return;
+		if (down && !keys[keycode]) presses[keycode] = true;
+		keys[keycode] = down;
+	}
+
+	protected synchronized void clearKeys() {
+		java.util.Arrays.fill(keys, false);
+		java.util.Arrays.fill(presses, false);
 	}
 
 	public abstract void release();

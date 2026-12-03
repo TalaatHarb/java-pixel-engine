@@ -20,6 +20,9 @@ public class Main {
 		games.put(SimpleSwingSquare.TITLE, new SimpleSwingSquare());
 		games.put(SimpleSwingMouseFollower.TITLE,
 				new SimpleSwingMouseFollower());
+		games.put("blocks", new FallingBlocks());
+		games.put("pinball", new Pinball());
+		games.put("platformer", new Platformer());
 
 		if ((args == null) || args.length == 0) {
 			log.info("Opening Default game: " + defaultGame);

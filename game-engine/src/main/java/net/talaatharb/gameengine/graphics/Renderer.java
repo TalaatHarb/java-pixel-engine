@@ -43,6 +43,16 @@ public abstract class Renderer {
 
 				pixels[i + yShift] = fillColor;
 			}
+
+		}
+	}
+
+	public void fillCircle(final int centerX, final int centerY, final int radius,
+			final int fillColor) {
+		if (radius < 0) throw new IllegalArgumentException("radius must be non-negative");
+		for (int y = -radius; y <= radius; y++) {
+			int halfWidth = (int) Math.sqrt((long) radius * radius - (long) y * y);
+			fillRec(centerX - halfWidth, centerY + y, halfWidth * 2 + 1, 1, fillColor);
 		}
 	}
 
